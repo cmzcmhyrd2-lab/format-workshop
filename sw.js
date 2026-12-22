@@ -1,14 +1,14 @@
 /* 格式工坊 Service Worker：只缓存同源应用外壳，不拦截第三方 CDN 请求 */
-const CACHE_VERSION = 'formcraft-shell-v4';
+const CACHE_VERSION = 'formcraft-shell-v5';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './assets/icon-32.png',
-  './assets/icon-64.png',
-  './assets/icon-180.png',
-  './assets/icon-192.png',
-  './assets/icon-512.png'
+  './icon-32.png',
+  './icon-64.png',
+  './icon-180.png',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
