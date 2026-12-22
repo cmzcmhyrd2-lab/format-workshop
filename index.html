@@ -1,0 +1,3985 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#146B4F">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="格式工坊：纯浏览器本地的多格式文件转换工具。视频、图片、音频、表格、文档和压缩包，文件不上传服务器。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="格式工坊">
+  <title>格式工坊 · 本地文件转换</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/icon-64.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png">
+  <style>
+    /* ===== 设计变量 ===== */
+    :root {
+      --bg: #F3F5EF;
+      --surface: #FFFFFF;
+      --surface-2: #F7F9F4;
+      --ink: #17251E;
+      --ink-2: #2E4037;
+      --muted: #68776F;
+      --muted-2: #8B9991;
+      --line: #DDE5DC;
+      --line-strong: #C8D4CA;
+      --brand: #146B4F;
+      --brand-2: #0E543D;
+      --brand-soft: #E6F2EA;
+      --brand-bright: #2B9A74;
+      --accent: #F2B84B;
+      --danger: #B73F2D;
+      --danger-soft: #FCECE8;
+      --warn: #8B6521;
+      --warn-soft: #FFF5DE;
+      --shadow-sm: 0 1px 2px rgba(23, 37, 30, .04), 0 8px 24px -18px rgba(23, 37, 30, .28);
+      --shadow-md: 0 2px 4px rgba(23, 37, 30, .04), 0 22px 44px -28px rgba(23, 37, 30, .34);
+      --radius: 20px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(980px 520px at 92% -8%, rgba(232, 164, 184, .24), transparent 64%),
+        radial-gradient(860px 480px at -8% 4%, rgba(20, 107, 79, .10), transparent 62%),
+        var(--bg);
+      background-attachment: fixed;
+    }
+    body.has-files { padding-bottom: 118px; }
+    ::selection { background: #CDE8D8; color: #0D3E2E; }
+    button, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button:focus-visible, [tabindex]:focus-visible, label:focus-visible {
+      outline: 3px solid rgba(28, 132, 97, .35);
+      outline-offset: 2px;
+    }
+    button:disabled { cursor: not-allowed; opacity: .48; box-shadow: none; }
+    [hidden] { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .skip-link {
+      position: fixed; left: 12px; top: -60px; z-index: 100;
+      background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 10px;
+      text-decoration: none; transition: top .15s ease;
+    }
+    .skip-link:focus { top: 12px; }
+
+    /* ===== 图标 ===== */
+    .ico { width: 20px; height: 20px; display: block; flex: none; }
+    .ico-sm { width: 16px; height: 16px; }
+    .ico-lg { width: 24px; height: 24px; }
+    .ico-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+    /* ===== 顶栏 ===== */
+    .topbar { padding: 14px 0 4px; }
+    .wrap { width: min(980px, calc(100% - 36px)); margin-inline: auto; }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; min-width: 0; text-decoration: none; color: inherit; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 12px; object-fit: cover; flex: none;
+      box-shadow: 0 0 0 1px rgba(23, 37, 30, .10), 0 8px 18px -8px rgba(176, 92, 112, .55);
+      background: #E7D2D7;
+    }
+    .brand-copy { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+    .brand-name { font-size: 16.5px; font-weight: 750; letter-spacing: -.015em; }
+    .brand-tag { font-family: var(--mono); font-size: 9px; letter-spacing: .13em; color: var(--muted-2); margin-top: 4px; }
+    .privacy-pill {
+      display: inline-flex; align-items: center; gap: 7px; flex: none;
+      padding: 7px 11px; border-radius: 999px; background: rgba(255, 255, 255, .72);
+      border: 1px solid rgba(203, 216, 204, .92); color: #385044; font-size: 12px; font-weight: 600;
+      box-shadow: 0 1px 2px rgba(23, 37, 30, .03); white-space: nowrap;
+    }
+    .privacy-pill .ico { width: 15px; height: 15px; color: var(--brand); }
+    .privacy-dot { width: 6px; height: 6px; border-radius: 50%; background: #27A078; box-shadow: 0 0 0 3px rgba(39, 160, 120, .13); }
+    .privacy-label-short { display: none; }
+
+    /* ===== 上传区（页面最顶部） ===== */
+    .upload-panel { margin-top: 12px; }
+    .dropzone {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;
+      padding: 25px 24px; border-radius: 24px; cursor: pointer; user-select: none; -webkit-user-select: none;
+      background: rgba(255, 255, 255, .88);
+      border: 1.5px dashed #A7BFB2;
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background .18s ease;
+    }
+    .dropzone:hover { border-color: var(--brand); background: #fff; transform: translateY(-1px); }
+    .dropzone.is-dragover {
+      border-color: var(--brand); border-style: solid; background: #F0F8F3;
+      box-shadow: 0 0 0 5px rgba(20, 107, 79, .10), var(--shadow-md); transform: translateY(-1px);
+    }
+    .drop-icon {
+      width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; color: #fff; flex: none;
+      background: linear-gradient(145deg, #1C8261 0%, #105C44 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 20px -10px rgba(16, 92, 68, .65);
+    }
+    .drop-icon .ico { width: 26px; height: 26px; }
+    .drop-copy { min-width: 0; }
+    .drop-title { display: block; font-size: 22px; line-height: 1.28; font-weight: 760; letter-spacing: -.025em; color: var(--ink); }
+    .drop-title-more { display: none; }
+    .drop-sub { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .pick-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 48px; padding: 0 22px; border-radius: 14px; white-space: nowrap;
+      background: var(--brand); color: #fff; font-size: 14.5px; font-weight: 700; letter-spacing: .01em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 12px 22px -12px rgba(20, 107, 79, .85);
+      transition: background .18s ease, transform .18s ease;
+    }
+    .dropzone:hover .pick-btn { background: var(--brand-2); }
+    .dropzone:active .pick-btn { transform: scale(.985); }
+    .drop-foot {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px;
+      padding: 11px 6px 0; color: var(--muted); font-size: 12px;
+    }
+    .drop-foot span { display: inline-flex; align-items: center; gap: 6px; }
+    .drop-foot .ico { width: 14px; height: 14px; color: var(--brand); }
+    body.has-files .dropzone { padding: 16px 20px; border-radius: 20px; box-shadow: var(--shadow-sm); }
+    body.has-files .drop-icon { width: 44px; height: 44px; border-radius: 14px; }
+    body.has-files .drop-icon .ico { width: 21px; height: 21px; }
+    body.has-files .drop-title { font-size: 17px; letter-spacing: -.015em; }
+    body.has-files .drop-sub { font-size: 12px; margin-top: 3px; }
+    body.has-files .pick-btn { min-height: 42px; padding: 0 17px; font-size: 13.5px; border-radius: 12px; }
+    body.has-files .drop-foot { display: none; }
+
+    /* ===== 工作区 ===== */
+    .workspace { margin-top: 24px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+    .section-title { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 17px; font-weight: 750; letter-spacing: -.015em; }
+    .count-badge {
+      display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 7px;
+      border-radius: 999px; background: var(--brand-soft); color: var(--brand-2);
+      font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+    }
+    .text-btn {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
+      border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .text-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .8); color: var(--ink); }
+
+    /* 进度面板 */
+    .progress-panel {
+      display: grid; gap: 8px; padding: 13px 16px 14px; margin-bottom: 11px;
+      background: var(--surface); border: 1px solid #C8DDD1; border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .progress-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
+    .progress-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .progress-pct { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--brand); flex: none; font-variant-numeric: tabular-nums; }
+    .progress-track { height: 7px; border-radius: 999px; background: #E8EFE9; overflow: hidden; }
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: inherit;
+      background: linear-gradient(90deg, #146B4F 0%, #35A37D 100%);
+      transition: width .2s ease;
+    }
+    .progress-detail { margin: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* 文件卡片 */
+    .file-list { display: grid; gap: 10px; }
+    .file-card {
+      position: relative; padding: 15px 16px 14px; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-sm);
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .file-card.is-working { border-color: #A9CBB9; box-shadow: 0 0 0 3px rgba(20, 107, 79, .07), var(--shadow-sm); }
+    .file-card.is-done { border-color: #BBDACA; }
+    .file-card.is-error { border-color: #E8B9AF; }
+    .file-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .file-visual {
+      position: relative; width: 46px; height: 46px; border-radius: 13px; flex: none;
+      display: grid; place-items: center; overflow: hidden; background: #EDF3EE; color: var(--brand-2);
+      border: 1px solid rgba(23, 37, 30, .06);
+    }
+    .file-visual img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .file-visual.tint-video { background: #FFF0E6; color: #BC5B2E; }
+    .file-visual.tint-image { background: #F5ECFA; color: #8551A5; }
+    .file-visual.tint-audio { background: #E7F3F8; color: #28708D; }
+    .file-visual.tint-data { background: #E6F4EA; color: #19734F; }
+    .file-visual.tint-doc { background: #EBF0FA; color: #4165A0; }
+    .file-visual.tint-pdf { background: #FCECE8; color: #B94A36; }
+    .file-visual.tint-zip { background: #FFF4D9; color: #95671A; }
+    .file-visual.tint-unknown { background: #F0F2EF; color: #7A8980; }
+    .file-visual .ico { width: 23px; height: 23px; }
+    .file-info { min-width: 0; flex: 1; }
+    .file-name { margin: 0; font-size: 14.5px; font-weight: 680; line-height: 1.4; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-top: 4px; color: var(--muted); font-size: 11.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    .meta-sep { width: 3px; height: 3px; border-radius: 50%; background: #ADBBB2; flex: none; }
+    .format-tag {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 6px;
+      background: #F0F4F0; border: 1px solid #E2EAE2; color: #4A5F54;
+      font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .02em;
+    }
+    .remove-btn {
+      width: 38px; height: 38px; flex: none; display: grid; place-items: center;
+      border: 0; border-radius: 11px; background: transparent; color: var(--muted-2); cursor: pointer;
+      transition: background .15s ease, color .15s ease;
+    }
+    .remove-btn:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+    .remove-btn .ico { width: 18px; height: 18px; }
+
+    .file-controls { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; }
+    .targets-label { flex: none; padding-top: 8px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+    .target-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; flex: 1; }
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 11px;
+      border: 1px solid var(--line); border-radius: 10px; background: #fff;
+      color: #34473D; font-size: 12px; font-weight: 650; line-height: 1; white-space: nowrap; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+    }
+    .chip:hover:not(:disabled):not(.is-active) { background: var(--surface-2); border-color: #A9C2B4; }
+    .chip.is-active {
+      background: var(--brand); border-color: var(--brand); color: #fff;
+      box-shadow: 0 5px 12px -7px rgba(20, 107, 79, .9);
+    }
+    .file-hint, .file-error, .file-done {
+      display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; padding-top: 10px;
+      border-top: 1px dashed var(--line); color: var(--muted); font-size: 11.5px; line-height: 1.55;
+    }
+    .file-hint .ico, .file-error .ico, .file-done .ico { width: 15px; height: 15px; margin-top: 1px; }
+    .file-error { color: var(--danger); border-top-color: #F2D7D1; }
+    .file-done { color: var(--brand-2); border-top-color: #D8E9DE; }
+    .file-pdf-box {
+      display: flex; align-items: center; gap: 8px; flex: 1; min-height: 34px;
+      padding: 6px 11px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line);
+      color: var(--muted); font-size: 12px; line-height: 1.45;
+    }
+    .file-pdf-box .ico { width: 15px; height: 15px; color: #B94A36; }
+    .file-pdf-box strong { color: var(--ink-2); font-weight: 680; }
+    .file-progress-row { display: flex; align-items: center; gap: 9px; margin-top: 11px; padding-top: 10px; border-top: 1px dashed var(--line); }
+    .mini-track { width: 86px; height: 5px; flex: none; border-radius: 999px; background: #E7EEE8; overflow: hidden; }
+    .mini-fill { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, #146B4F, #3CA57F); transition: width .18s ease; }
+    .file-progress-text { flex: 1; min-width: 0; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-progress-pct { flex: none; color: var(--brand); font-family: var(--mono); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* ===== 底部操作栏 ===== */
+    .actionbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      padding: 10px 16px calc(10px + var(--safe-bottom));
+      background: rgba(247, 249, 244, .90);
+      border-top: 1px solid rgba(201, 214, 203, .88);
+      -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
+      box-shadow: 0 -14px 32px -26px rgba(23, 37, 30, .35);
+    }
+    .actionbar-inner { width: min(980px, 100%); margin-inline: auto; display: flex; align-items: center; gap: 12px; }
+    .bar-meta { display: flex; flex-direction: column; gap: 1px; min-width: 118px; flex: none; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .bar-meta strong { color: var(--ink); font-size: 13px; font-weight: 720; }
+    .bar-shortcuts { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; overflow-x: auto; padding: 2px; scrollbar-width: none; -ms-overflow-style: none; }
+    .bar-shortcuts::-webkit-scrollbar { display: none; }
+    .shortcut {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+      min-height: 42px; padding: 0 13px; border-radius: 12px; border: 1px solid var(--line-strong);
+      background: #fff; color: #293E33; font-size: 12.5px; font-weight: 650; white-space: nowrap; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
+    }
+    .shortcut .ico { width: 16px; height: 16px; }
+    .shortcut:hover:not(:disabled) { background: #fff; border-color: #96B2A2; }
+    .shortcut.is-featured { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 8px 16px -10px rgba(20, 107, 79, .9); }
+    .shortcut.is-featured:hover:not(:disabled) { background: var(--brand-2); }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none;
+      min-height: 46px; padding: 0 20px; border-radius: 13px; border: 1px solid var(--brand);
+      background: var(--brand); color: #fff; font-size: 14px; font-weight: 720; letter-spacing: .005em; white-space: nowrap; cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 12px 22px -13px rgba(20, 107, 79, .95);
+      transition: background .16s ease, transform .16s ease, box-shadow .16s ease;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-2); }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary .ico { width: 17px; height: 17px; }
+
+    /* ===== 转换结果 ===== */
+    .results { margin-top: 28px; scroll-margin-top: 14px; }
+    .results-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 11px; }
+    .eyebrow { display: block; margin-bottom: 3px; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .15em; color: var(--brand); }
+    .results-title { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 19px; font-weight: 760; letter-spacing: -.02em; }
+    .results-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .results-actions .btn-primary { min-height: 42px; padding: 0 15px; font-size: 12.5px; border-radius: 12px; }
+    .result-group {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+      margin-bottom: 9px; box-shadow: var(--shadow-sm);
+    }
+    .result-group-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 15px; background: #F5F8F3; border-bottom: 1px solid var(--line);
+    }
+    .result-group-name { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px; font-weight: 680; color: var(--ink-2); }
+    .result-group-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .result-group-name .ico { width: 15px; height: 15px; color: var(--muted); }
+    .result-group-meta { flex: none; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .result-item { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 11px 14px; }
+    .result-item + .result-item { border-top: 1px solid #EDF1EC; }
+    .result-visual {
+      width: 38px; height: 38px; flex: none; display: grid; place-items: center;
+      border-radius: 11px; background: var(--brand-soft); color: var(--brand-2);
+    }
+    .result-visual .ico { width: 19px; height: 19px; }
+    .result-info { flex: 1; min-width: 0; }
+    .result-name { margin: 0; font-size: 13.5px; font-weight: 660; line-height: 1.4; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .result-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+    .result-note { display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 5px; background: var(--warn-soft); color: var(--warn); font-size: 10px; }
+    .download-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+      min-height: 40px; padding: 0 13px; border-radius: 11px; border: 1px solid #BDD4C6;
+      background: var(--brand-soft); color: var(--brand-2); font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .download-btn .ico { width: 15px; height: 15px; }
+    .download-btn:hover:not(:disabled) { background: #D6EADF; border-color: #9DBFAE; }
+
+    /* ===== 能力介绍（空状态） ===== */
+    .cap-section { margin-top: 30px; }
+    .cap-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .cap-head h2 { margin: 0; font-size: 19px; font-weight: 760; letter-spacing: -.02em; }
+    .cap-head p { margin: 5px 0 0; max-width: 600px; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
+    .cap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-top: 14px; }
+    .cap-card {
+      display: flex; flex-direction: column; gap: 8px; min-height: 168px; padding: 15px 15px 14px;
+      background: rgba(255, 255, 255, .72); border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 1px 2px rgba(23, 37, 30, .025);
+    }
+    .cap-top { display: flex; align-items: center; gap: 9px; }
+    .cap-icon { width: 35px; height: 35px; flex: none; display: grid; place-items: center; border-radius: 11px; }
+    .cap-icon .ico { width: 19px; height: 19px; }
+    .cap-icon.tint-video { background: #FFF0E6; color: #BC5B2E; }
+    .cap-icon.tint-image { background: #F5ECFA; color: #8551A5; }
+    .cap-icon.tint-audio { background: #E7F3F8; color: #28708D; }
+    .cap-icon.tint-data { background: #E6F4EA; color: #19734F; }
+    .cap-icon.tint-doc { background: #EBF0FA; color: #4165A0; }
+    .cap-icon.tint-zip { background: #FFF4D9; color: #95671A; }
+    .cap-card h3 { margin: 0; font-size: 14px; font-weight: 720; letter-spacing: -.005em; }
+    .cap-card p { margin: 0; flex: 1; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .cap-tags { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 1px; }
+    .cap-tags span {
+      display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 6px;
+      background: #EEF3ED; border: 1px solid #E1E9E0; color: #465C50;
+      font-family: var(--mono); font-size: 9.5px; font-weight: 600; line-height: 1.5;
+    }
+
+    /* ===== 页脚 ===== */
+    .site-foot {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+      margin: 28px 0 34px; padding-top: 15px; border-top: 1px solid rgba(201, 214, 203, .8);
+      color: var(--muted); font-size: 11.5px; line-height: 1.6;
+    }
+    .site-foot span { display: inline-flex; align-items: center; gap: 6px; }
+    .site-foot .ico { width: 14px; height: 14px; color: var(--brand); }
+
+    /* ===== 轻提示 ===== */
+    .toast-region {
+      position: fixed; left: 14px; right: 14px; bottom: 96px; z-index: 60;
+      display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none;
+    }
+    .toast {
+      display: flex; align-items: center; gap: 8px; max-width: min(520px, 100%);
+      padding: 10px 14px; border-radius: 12px; background: #17251E; color: #fff;
+      font-size: 12.5px; font-weight: 550; line-height: 1.5; box-shadow: 0 16px 34px -16px rgba(0, 0, 0, .48);
+      animation: toast-in .22s ease both;
+    }
+    .toast .ico { width: 16px; height: 16px; }
+    .toast.is-success { background: #10503C; }
+    .toast.is-error { background: #8D3325; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    /* ===== 响应式 ===== */
+    @media (max-width: 820px) {
+      .cap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bar-meta { display: none; }
+    }
+    @media (max-width: 680px) {
+      .wrap { width: calc(100% - 24px); }
+      .topbar { padding-top: 11px; }
+      .brand-icon { width: 36px; height: 36px; border-radius: 11px; }
+      .brand-name { font-size: 15.5px; }
+      .privacy-pill { padding: 6px 9px; font-size: 11px; gap: 5px; }
+      .privacy-label-long { display: none; }
+      .privacy-label-short { display: inline; }
+      .upload-panel { margin-top: 9px; }
+      .dropzone {
+        grid-template-columns: auto minmax(0, 1fr); gap: 12px 12px; padding: 18px 16px 16px; border-radius: 21px;
+      }
+      .drop-icon { width: 46px; height: 46px; border-radius: 15px; }
+      .drop-icon .ico { width: 22px; height: 22px; }
+      .drop-title { font-size: 19px; letter-spacing: -.02em; }
+      .drop-sub { margin-top: 4px; font-size: 12px; line-height: 1.5; }
+      .pick-btn { grid-column: 1 / -1; width: 100%; min-height: 48px; font-size: 15px; }
+      .drop-foot { padding-top: 9px; font-size: 11px; gap: 4px 10px; }
+      body.has-files .dropzone { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 12px 13px; border-radius: 18px; }
+      body.has-files .drop-icon { width: 38px; height: 38px; border-radius: 12px; }
+      body.has-files .drop-icon .ico { width: 19px; height: 19px; }
+      body.has-files .drop-title { font-size: 14.5px; }
+      body.has-files .drop-title-full { display: none; }
+      body.has-files .drop-title-more { display: inline; }
+      body.has-files .drop-sub { display: none; }
+      body.has-files .pick-btn { grid-column: auto; width: auto; min-height: 40px; padding: 0 13px; font-size: 12.5px; border-radius: 11px; }
+      body.has-files .pick-btn .ico { width: 15px; height: 15px; }
+      body.has-files { padding-bottom: 140px; }
+
+      .workspace { margin-top: 19px; }
+      .section-title { font-size: 15.5px; }
+      .file-card { padding: 13px 12px 12px; border-radius: 16px; }
+      .file-main { gap: 10px; }
+      .file-visual { width: 42px; height: 42px; border-radius: 12px; }
+      .file-name { font-size: 13.5px; }
+      .remove-btn { width: 40px; height: 40px; margin-right: -5px; }
+      .file-controls { display: block; margin-top: 11px; }
+      .targets-label { display: block; padding: 0 0 6px 1px; font-size: 11px; }
+      .target-chips { gap: 6px; }
+      .chip { min-height: 38px; padding: 0 12px; font-size: 12.5px; }
+      .file-pdf-box { min-height: 38px; }
+      .file-hint, .file-error, .file-done { margin-top: 9px; padding-top: 9px; }
+      .file-progress-row { margin-top: 9px; padding-top: 9px; }
+
+      .actionbar { padding: 8px 12px calc(8px + var(--safe-bottom)); }
+      .actionbar-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+      .bar-shortcuts { order: 1; margin: 0 -2px; padding: 2px 2px 1px; }
+      .bar-shortcuts:empty { display: none; }
+      #convertBtn { order: 2; width: 100%; min-height: 48px; font-size: 15px; border-radius: 14px; }
+      .shortcut { min-height: 40px; padding: 0 12px; font-size: 12px; border-radius: 11px; }
+      .toast-region { bottom: calc(140px + var(--safe-bottom)); }
+      body:not(.has-files) .toast-region { bottom: calc(20px + var(--safe-bottom)); }
+
+      .results { margin-top: 22px; }
+      .results-title { font-size: 17px; }
+      .results-head { align-items: center; }
+      .results-actions { width: 100%; }
+      .results-actions .btn-primary { flex: 1; min-height: 44px; font-size: 13px; }
+      .result-item { gap: 9px; padding: 10px 11px; }
+      .result-visual { width: 35px; height: 35px; border-radius: 10px; }
+      .download-btn { min-height: 42px; padding: 0 12px; }
+      .result-group-head { padding: 9px 12px; }
+
+      .cap-section { margin-top: 24px; }
+      .cap-head h2 { font-size: 17px; }
+      .cap-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+      .cap-card { min-height: 0; padding: 13px 13px 12px; gap: 6px; border-radius: 16px; }
+      .cap-card p { flex: none; }
+      .cap-top { gap: 8px; }
+      .cap-icon { width: 31px; height: 31px; border-radius: 10px; }
+      .site-foot { margin: 22px 0 26px; font-size: 11px; }
+    }
+    @media (max-width: 390px) {
+      .drop-title { font-size: 18px; }
+      .privacy-label-short { display: none; }
+      .privacy-pill { padding: 7px; }
+      body.has-files .privacy-pill { display: none; }
+      .file-visual { width: 38px; height: 38px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#dropzone">跳到选择文件</a>
+
+  <!-- ===== 图标库 ===== -->
+  <svg class="ico-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 10 4.2-2.4a.7.7 0 0 1 1.05.6v7.6a.7.7 0 0 1-1.05.6L16 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.3 9.2 3.4 2.8-3.4 2.8V9.2Z" fill="currentColor"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.6" cy="9.2" r="1.6" fill="currentColor"/><path d="m5.5 17 4.4-4.3 3 2.8 2.6-2.4 3.3 3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M5 10v4m3.5-7v10m3.5-12v14m3.5-11v8m3.5-5v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3.5h7.2L18.5 8v10.7a1.8 1.8 0 0 1-1.8 1.8H6.5a1.8 1.8 0 0 1-1.8-1.8V5.3a1.8 1.8 0 0 1 1.8-1.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 3.7V8h4.6M8 12h7M8 15.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6.5 3.5h7.2L18.5 8v10.7a1.8 1.8 0 0 1-1.8 1.8H6.5a1.8 1.8 0 0 1-1.8-1.8V5.3a1.8 1.8 0 0 1 1.8-1.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 3.7V8h4.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.2 16.8v-4.4h1.5a1.25 1.25 0 0 1 0 2.5H8.2m4.2-2.5h1.2a1.1 1.1 0 0 1 1.1 1.1v2.2a1.1 1.1 0 0 1-1.1 1.1h-1.2v-4.4Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></symbol>
+    <symbol id="i-zip" viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 4.5v2m0 2v2m0 2v2m0 2v2M14 4.5v2m0 2v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="8.5" y="14.5" width="7" height="5" rx="1.4" fill="currentColor" opacity=".88"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-convert" viewBox="0 0 24 24"><path d="M4 8h14m0 0-3.5-3.5M18 8l-3.5 3.5M20 16H6m0 0 3.5-3.5M6 16l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.4 4.3L19 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m8.2 12.2 2.6 2.6 5-5.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2 21 19.5H3L12 4.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.3v4.8m0 2.6v.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5m0-8v.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14m-9.5 0V5.2h5V7M7.2 7l.8 11.2a1.6 1.6 0 0 0 1.6 1.5h4.8a1.6 1.6 0 0 0 1.6-1.5L16.8 7M10 10.7v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.6c0 4.3-2.8 7.3-7 8.9-4.2-1.6-7-4.6-7-8.9V6l7-2.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.8 12 2.2 2.2 4.2-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.3A1.8 1.8 0 0 1 5.3 5.5h4l2 2.2h7.4a1.8 1.8 0 0 1 1.8 1.8v8.2a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8V7.3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-merge" viewBox="0 0 24 24"><path d="M7 4.5v4.2c0 1.6 1.1 2.8 2.8 2.8h4.4c1.7 0 2.8 1.2 2.8 2.8v5.2M13.4 16l3.6 3.7 3.6-3.7M7 4.5h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <!-- ===== 顶栏 ===== -->
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./" aria-label="格式工坊首页">
+        <img class="brand-icon" src="./assets/icon-192.png" width="40" height="40" alt="">
+        <span class="brand-copy">
+          <span class="brand-name">格式工坊</span>
+          <span class="brand-tag">LOCAL FILE CONVERTER</span>
+        </span>
+      </a>
+      <div class="privacy-pill" title="所有文件都在当前浏览器内处理，不会上传到服务器">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
+        <span class="privacy-label-long">文件仅在本机处理</span>
+        <span class="privacy-label-short">本地处理</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ===== 上传区：页面最顶部 ===== -->
+    <section class="upload-panel" aria-label="选择或拖入文件">
+      <label class="dropzone" id="dropzone" for="fileInput" tabindex="0" role="button" aria-label="选择文件，可多选；也可以把文件拖到这里">
+        <span class="drop-icon" aria-hidden="true">
+          <svg class="ico"><use href="#i-upload"/></svg>
+        </span>
+        <span class="drop-copy">
+          <span class="drop-title"><span class="drop-title-full">把文件放进来，换个格式带走</span><span class="drop-title-more">添加更多文件</span></span>
+          <span class="drop-sub">可多选 · 电脑端支持拖拽 · 自动识别格式并只显示可用目标</span>
+        </span>
+        <span class="pick-btn">
+          <svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>
+          选择文件
+        </span>
+      </label>
+      <input class="sr-only" id="fileInput" type="file" multiple aria-label="选择要转换的文件">
+      <div class="drop-foot">
+        <span><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>100% 浏览器本地转换，文件不会离开这台设备</span>
+        <span>无需登录 · 无需安装 · 支持添加到主屏幕</span>
+      </div>
+    </section>
+
+    <!-- ===== 工作区 ===== -->
+    <section class="workspace" id="workspace" hidden aria-label="待转换文件与转换结果">
+      <div class="section-head">
+        <h2 class="section-title">待转换文件 <span class="count-badge" id="fileCount">0</span></h2>
+        <button class="text-btn" id="clearFilesBtn" type="button">
+          <svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg>清空列表
+        </button>
+      </div>
+
+      <div class="progress-panel" id="globalProgress" hidden aria-live="polite" aria-atomic="true">
+        <div class="progress-head">
+          <span class="progress-title" id="gpTitle">准备中…</span>
+          <span class="progress-pct" id="gpPct">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="gpTrack">
+          <div class="progress-fill" id="gpBar"></div>
+        </div>
+        <p class="progress-detail" id="gpDetail"></p>
+      </div>
+
+      <div class="file-list" id="fileList" aria-live="polite"></div>
+
+      <!-- 转换结果 -->
+      <section class="results" id="resultSection" hidden aria-label="转换结果">
+        <div class="results-head">
+          <div>
+            <span class="eyebrow">OUTPUT</span>
+            <h2 class="results-title">转换结果 <span class="count-badge" id="resultCount">0</span></h2>
+          </div>
+          <div class="results-actions" id="resultsActions">
+            <button class="btn-primary" id="downloadAllBtn" type="button">
+              <svg class="ico" aria-hidden="true"><use href="#i-zip"/></svg>
+              <span id="downloadAllLabel">全部下载（ZIP）</span>
+            </button>
+            <button class="text-btn" id="clearResultsBtn" type="button">清空结果</button>
+          </div>
+        </div>
+        <div id="resultList"></div>
+      </section>
+    </section>
+
+    <!-- ===== 能力说明（空状态） ===== -->
+    <section class="cap-section" id="capSection" aria-label="支持的转换类型">
+      <div class="cap-head">
+        <div>
+          <span class="eyebrow">WHAT IT DOES</span>
+          <h2>六类转换，全部真实可用</h2>
+          <p>没有上传队列，也没有“敬请期待”。首次使用某项转换时，才会按需加载对应的开源组件。</p>
+        </div>
+      </div>
+      <div class="cap-grid">
+        <article class="cap-card">
+          <div class="cap-top">
+            <span class="cap-icon tint-video"><svg class="ico" aria-hidden="true"><use href="#i-video"/></svg></span>
+            <h3>视频</h3>
+          </div>
+          <p>TS 优先用 mux.js 无损重封装为 MP4；HEVC（H.265）可转码为兼容性最好的 H.264 / AAC MP4。MP4 以外的常见视频都能重新编码为 H.264 MP4；视频提取音频只保留 WAV、MP3 两种常用格式，另可截取 PNG / JPG 画面。</p>
+          <div class="cap-tags"><span>TS → MP4</span><span>HEVC → H.264 MP4</span><span>MOV · MKV · AVI · WebM · FLV · F4V · WMV · ASF · 3GP · MPG · MTS/M2TS · VOB · OGV · RMVB → MP4</span><span>HEVC MP4 → H.264 MP4</span><span>WAV · MP3 · PNG · JPG</span></div>
+        </article>
+        <article class="cap-card">
+          <div class="cap-top">
+            <span class="cap-icon tint-image"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg></span>
+            <h3>图片</h3>
+          </div>
+          <p>六种图片格式任意互转；多张图片可合并导出为一个 PDF。位图转 SVG 采用内嵌位图封装，不自动描摹。</p>
+          <div class="cap-tags"><span>JPG</span><span>PNG</span><span>WebP</span><span>BMP</span><span>ICO</span><span>SVG</span><span>多图 → PDF</span></div>
+        </article>
+        <article class="cap-card">
+          <div class="cap-top">
+            <span class="cap-icon tint-audio"><svg class="ico" aria-hidden="true"><use href="#i-audio"/></svg></span>
+            <h3>音频</h3>
+          </div>
+          <p>把常见音频统一转为通用性更好的 WAV 或 MP3。WAV 输出为 16-bit PCM / 44.1 kHz 立体声，MP3 为 192 kbps。</p>
+          <div class="cap-tags"><span>MP3</span><span>WAV</span><span>M4A</span><span>OGG</span><span>FLAC</span><span>AAC</span><span>→ WAV / MP3</span></div>
+        </article>
+        <article class="cap-card">
+          <div class="cap-top">
+            <span class="cap-icon tint-data"><svg class="ico" aria-hidden="true"><use href="#i-table"/></svg></span>
+            <h3>表格与数据</h3>
+          </div>
+          <p>Excel、CSV、JSON、YAML、XML 与 HTML 表格互相转换。Excel 转 Excel 保留全部工作表，其余表格格式使用首个工作表。</p>
+          <div class="cap-tags"><span>XLSX</span><span>XLS</span><span>CSV</span><span>JSON</span><span>YAML</span><span>XML</span><span>HTML 表格</span></div>
+        </article>
+        <article class="cap-card">
+          <div class="cap-top">
+            <span class="cap-icon tint-doc"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg></span>
+            <h3>文档</h3>
+          </div>
+          <p>Markdown、HTML 与纯文本互转；多个 PDF 可按选择顺序无损合并为一个 PDF，页面尺寸与内容保持不变。</p>
+          <div class="cap-tags"><span>Markdown</span><span>HTML</span><span>TXT</span><span>多个 PDF → 1 个 PDF</span></div>
+        </article>
+        <article class="cap-card">
+          <div class="cap-top">
+            <span class="cap-icon tint-zip"><svg class="ico" aria-hidden="true"><use href="#i-zip"/></svg></span>
+            <h3>压缩包</h3>
+          </div>
+          <p>当前列表里的任意多个文件可一键打包为 ZIP；上传 ZIP、7Z、RAR、TAR、GZ、TGZ、BZ2、TBZ2、XZ、TXZ 后可在线解压并逐个保存，TAR.GZ 等双层归档会自动解开。</p>
+          <div class="cap-tags"><span>任意文件 → ZIP</span><span>ZIP · 7Z · RAR</span><span>TAR · GZ · TGZ · BZ2 · TBZ2 · XZ · TXZ</span><span>逐个下载</span></div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="site-foot">
+      <span><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>所有转换都在当前浏览器内完成，不调用上传接口</span>
+      <span>格式工坊 · 组件按需加载 · 可添加到主屏幕</span>
+    </footer>
+  </main>
+
+  <!-- ===== 底部操作栏 ===== -->
+  <footer class="actionbar" id="actionBar" hidden aria-label="批量操作">
+    <div class="actionbar-inner">
+      <div class="bar-meta">
+        <strong id="barTitle">0 个文件</strong>
+        <span id="barSub">已选 0 项</span>
+      </div>
+      <div class="bar-shortcuts" id="barShortcuts"></div>
+      <button class="btn-primary" id="convertBtn" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-convert"/></svg>
+        <span id="convertBtnLabel">开始转换</span>
+      </button>
+    </div>
+  </footer>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  <noscript>
+    <div style="margin:20px;padding:16px;border:1px solid #E8B9AF;border-radius:12px;background:#FCECE8;color:#8D3325">
+      格式工坊需要启用 JavaScript 才能在本机完成文件转换，请在浏览器设置中允许 JavaScript 后刷新页面。
+    </div>
+  </noscript>
+
+  <script>
+  'use strict';
+
+  /* =====================================================================
+     格式工坊 · 纯前端本地文件转换
+     - 不发送任何用户文件；所有转换在当前浏览器内完成
+     - 第三方组件全部按需从 CDN 加载，不使用 SharedArrayBuffer / COOP / COEP
+     ===================================================================== */
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(+v) ? +v : 0));
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function fmtBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
+    if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 2 : 1)} MB`;
+    return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
+  }
+
+  function baseName(name) {
+    const s = String(name || '文件');
+    const i = s.lastIndexOf('.');
+    return (i > 0 ? s.slice(0, i) : s).trim() || '转换结果';
+  }
+
+  function extOf(name) {
+    const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    let ext = m ? m[1] : '';
+    if (ext === 'jpeg') ext = 'jpg';
+    if (ext === 'yml') ext = 'yaml';
+    if (ext === 'markdown') ext = 'md';
+    if (ext === 'htm') ext = 'html';
+    return ext;
+  }
+
+  function withExt(name, ext) {
+    return `${baseName(name)}.${ext}`;
+  }
+
+  function uniqueName(name, used) {
+    const raw = String(name || '文件');
+    if (!used.has(raw)) { used.add(raw); return raw; }
+    const dot = raw.lastIndexOf('.');
+    const stem = dot > 0 ? raw.slice(0, dot) : raw;
+    const suffix = dot > 0 ? raw.slice(dot) : '';
+    let i = 2;
+    let candidate = `${stem} (${i})${suffix}`;
+    while (used.has(candidate)) { i += 1; candidate = `${stem} (${i})${suffix}`; }
+    used.add(candidate);
+    return candidate;
+  }
+
+  function blobToUint8(blob) {
+    return blob.arrayBuffer().then((buf) => new Uint8Array(buf));
+  }
+
+  function blobToDataURL(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('读取图片数据失败'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function bufferToBase64(buffer) {
+    const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    let binary = '';
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(binary);
+  }
+
+  function escapeBytes(bytes) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (u8.length > 32 * 1024 * 1024) throw new Error('文件过大，浏览器内存不足');
+    let binary = '';
+    const step = 0x8000;
+    for (let i = 0; i < u8.length; i += step) {
+      binary += String.fromCharCode.apply(null, u8.subarray(i, i + step));
+    }
+    return binary;
+  }
+
+  function isIOSDevice() {
+    const ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  const MIME = {
+    png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', bmp: 'image/bmp', ico: 'image/x-icon', svg: 'image/svg+xml',
+    pdf: 'application/pdf',
+    mp4: 'video/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', flac: 'audio/flac', aac: 'audio/aac',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls: 'application/vnd.ms-excel',
+    csv: 'text/csv;charset=utf-8', json: 'application/json;charset=utf-8', yaml: 'application/yaml;charset=utf-8',
+    xml: 'application/xml;charset=utf-8', html: 'text/html;charset=utf-8', md: 'text/markdown;charset=utf-8',
+    txt: 'text/plain;charset=utf-8', zip: 'application/zip', binary: 'application/octet-stream'
+  };
+
+  const VIDEO_EXTS = ['mp4', 'm4v', 'mov', 'webm', 'mkv', 'avi', 'flv', 'f4v', 'wmv', 'asf', '3gp', '3g2', 'mpg', 'mpeg', 'mpe', 'mod', 'tod', 'mts', 'm2ts', 'm2t', 'tp', 'trp', 'vob', 'ogv', 'divx', 'xvid', 'rm', 'rmvb'];
+  const ARCHIVE_EXTS = ['7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'tbz2', 'tbz', 'xz', 'txz'];
+  const AUDIO_EXTS = ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac'];
+  const IMAGE_EXTS = ['png', 'jpg', 'webp', 'bmp', 'ico', 'svg'];
+  const DATA_EXTS = ['xlsx', 'xls', 'csv', 'json', 'yaml', 'xml'];
+
+  function archiveTypeOf(name) {
+    const m = String(name || '').toLowerCase().match(/\.(tar\.(?:gz|bz2|xz)|7z|rar|tar|tgz|tbz2|tbz|txz|gz|bz2|xz|zip)$/);
+    return m ? m[1] : '';
+  }
+  const DATA_TARGETS = [
+    { value: 'xlsx', label: 'XLSX', title: '导出为 Excel 工作簿（.xlsx）' },
+    { value: 'xls', label: 'XLS', title: '导出为 Excel 97-2003 工作簿（.xls）' },
+    { value: 'csv', label: 'CSV', title: '导出为 CSV 表格' },
+    { value: 'json', label: 'JSON', title: '导出为 JSON 数组' },
+    { value: 'yaml', label: 'YAML', title: '导出为 YAML' },
+    { value: 'xml', label: 'XML', title: '导出为 XML 表格' },
+    { value: 'html', label: 'HTML 表格', title: '导出为带样式的 HTML 表格' }
+  ];
+
+  const KIND_LABEL = {
+    'video-ts': 'MPEG-TS 视频', video: '视频', audio: '音频', image: '图片',
+    data: '表格数据', 'html-table': 'HTML 表格', 'html-doc': 'HTML 文档',
+    md: 'Markdown', txt: '纯文本', pdf: 'PDF 文档', zip: 'ZIP 压缩包', archive: '压缩包', unsupported: '未知格式'
+  };
+
+  function tintFor(kind) {
+    return ({
+      'video-ts': 'video', video: 'video', audio: 'audio', image: 'image',
+      data: 'data', 'html-table': 'data', md: 'doc', 'html-doc': 'doc', txt: 'doc',
+      pdf: 'pdf', zip: 'zip', archive: 'zip'
+    }[kind] || 'unknown');
+  }
+
+  function iconForKind(kind) {
+    return ({
+      'video-ts': 'i-video', video: 'i-video', audio: 'i-audio', image: 'i-image',
+      data: 'i-table', 'html-table': 'i-table', md: 'i-doc', 'html-doc': 'i-doc', txt: 'i-doc',
+      pdf: 'i-pdf', zip: 'i-zip', archive: 'i-zip'
+    }[kind] || 'i-doc');
+  }
+
+  function iconForExt(ext) {
+    const e = String(ext || '').toLowerCase();
+    if (['png', 'jpg', 'webp', 'bmp', 'ico', 'svg'].includes(e)) return 'i-image';
+    if (VIDEO_EXTS.includes(e) || e === 'ts') return 'i-video';
+    if (['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac'].includes(e)) return 'i-audio';
+    if (['xlsx', 'xls', 'csv', 'json', 'yaml', 'xml'].includes(e)) return 'i-table';
+    if (e === 'pdf') return 'i-pdf';
+    if (e === 'zip' || ARCHIVE_EXTS.includes(e)) return 'i-zip';
+    return 'i-doc';
+  }
+
+  function formatLabel(ext) {
+    const e = String(ext || '').toLowerCase();
+    if (e === 'html') return 'HTML';
+    return e ? e.toUpperCase() : '文件';
+  }
+
+  /* ---------------------------------------------------------------------
+     第三方组件：全部按需加载；每个库均配置备用 CDN
+     --------------------------------------------------------------------- */
+  const LIB_DEFS = {
+    mux: {
+      global: 'muxjs',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/mux.js@7.0.3/dist/mux.min.js',
+        'https://cdn.jsdelivr.net/npm/mux.js@7.0.3/dist/mux.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/mux.js/7.0.3/mux.min.js'
+      ]
+    },
+    xlsx: {
+      global: 'XLSX',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+        'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+      ]
+    },
+    yaml: {
+      global: 'jsyaml',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js',
+        'https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js'
+      ]
+    },
+    jszip: {
+      global: 'JSZip',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+        'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
+      ]
+    },
+    jspdf: {
+      global: 'jspdf',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
+        'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js'
+      ]
+    },
+    pdflib: {
+      global: 'PDFLib',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+        'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'
+      ]
+    },
+    marked: {
+      global: 'marked',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/marked@12.0.2/marked.min.js',
+        'https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js'
+      ]
+    },
+    turndown: {
+      global: 'TurndownService',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/turndown@7.2.0/lib/turndown.browser.umd.js',
+        'https://cdn.jsdelivr.net/npm/turndown@7.2.0/lib/turndown.browser.umd.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/turndown/7.2.0/turndown.js'
+      ]
+    },
+    turndownGfm: {
+      global: 'turndownPluginGfm',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/turndown-plugin-gfm@1.0.2/dist/turndown-plugin-gfm.js',
+        'https://cdn.jsdelivr.net/npm/turndown-plugin-gfm@1.0.2/dist/turndown-plugin-gfm.js'
+      ]
+    },
+    sevenzip: {
+      global: 'SevenZip',
+      urls: [
+        'https://fastly.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.umd.js',
+        'https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.umd.js'
+      ]
+    }
+  };
+
+  const libPromises = new Map();
+
+  function loadScriptLib(key) {
+    if (libPromises.has(key)) return libPromises.get(key);
+    const def = LIB_DEFS[key];
+    const promise = new Promise((resolve, reject) => {
+      if (window[def.global]) { resolve(window[def.global]); return; }
+      let index = 0;
+      const tryNext = () => {
+        if (index >= def.urls.length) {
+          reject(Object.assign(new Error('转换组件加载失败，请检查网络后重试'), { code: 'LIB_LOAD_FAILED' }));
+          return;
+        }
+        const url = def.urls[index++];
+        const script = document.createElement('script');
+        script.src = url;
+        script.async = true;
+        script.crossOrigin = 'anonymous';
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (ok && window[def.global]) {
+            resolve(window[def.global]);
+          } else {
+            script.remove();
+            tryNext();
+          }
+        };
+        const timer = setTimeout(() => finish(false), 20000);
+        script.onload = () => finish(true);
+        script.onerror = () => finish(false);
+        document.head.appendChild(script);
+      };
+      tryNext();
+    });
+    libPromises.set(key, promise);
+    promise.catch(() => libPromises.delete(key));
+    return promise;
+  }
+
+  let ffmpegPromise = null;
+  const FFMPEG_WRAPPERS = [
+    'https://fastly.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/',
+    'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/'
+  ];
+  const FFMPEG_CORES = [
+    'https://fastly.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/',
+    'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/'
+  ];
+
+  function withTimeout(promise, ms, message) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(message)), ms);
+      Promise.resolve(promise).then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
+    });
+  }
+
+  async function loadFFmpeg() {
+    if (ffmpegPromise) return ffmpegPromise;
+    ffmpegPromise = (async () => {
+      let lastError = null;
+      for (const wrapperBase of FFMPEG_WRAPPERS) {
+        let mod;
+        try {
+          mod = await import(wrapperBase + 'index.js');
+        } catch (err) {
+          lastError = err;
+          continue;
+        }
+        for (const coreBase of FFMPEG_CORES) {
+          let blobUrl = '';
+          try {
+            const workerSource = `import ${JSON.stringify(wrapperBase + 'worker.js')};`;
+            blobUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
+            const ff = new mod.FFmpeg();
+            await withTimeout(ff.load({
+              classWorkerURL: blobUrl,
+              coreURL: coreBase + 'ffmpeg-core.js',
+              wasmURL: coreBase + 'ffmpeg-core.wasm'
+            }), 75000, 'FFMPEG_LOAD_TIMEOUT');
+            return ff;
+          } catch (err) {
+            lastError = err;
+          } finally {
+            if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+          }
+        }
+      }
+      throw Object.assign(new Error('音视频转换组件加载失败，请检查网络后重试'), { code: 'FFMPEG_LOAD_FAILED', cause: lastError });
+    })();
+    ffmpegPromise.catch(() => { ffmpegPromise = null; });
+    return ffmpegPromise;
+  }
+
+  /* ---------------------------------------------------------------------
+     状态与 DOM 引用
+     --------------------------------------------------------------------- */
+  const state = {
+    files: [],
+    results: [],
+    busy: false,
+    seq: 1,
+    resultSeq: 1,
+    groupSeq: 1
+  };
+
+  const els = {
+    dropzone: $('#dropzone'),
+    fileInput: $('#fileInput'),
+    workspace: $('#workspace'),
+    filesHead: $('.workspace .section-head'),
+    clearFilesBtn: $('#clearFilesBtn'),
+    fileCount: $('#fileCount'),
+    fileList: $('#fileList'),
+    globalProgress: $('#globalProgress'),
+    gpTitle: $('#gpTitle'),
+    gpPct: $('#gpPct'),
+    gpBar: $('#gpBar'),
+    gpDetail: $('#gpDetail'),
+    gpTrack: $('#gpTrack'),
+    resultSection: $('#resultSection'),
+    resultCount: $('#resultCount'),
+    resultList: $('#resultList'),
+    resultsActions: $('#resultsActions'),
+    downloadAllBtn: $('#downloadAllBtn'),
+    downloadAllLabel: $('#downloadAllLabel'),
+    clearResultsBtn: $('#clearResultsBtn'),
+    capSection: $('#capSection'),
+    actionBar: $('#actionBar'),
+    barTitle: $('#barTitle'),
+    barSub: $('#barSub'),
+    barShortcuts: $('#barShortcuts'),
+    convertBtn: $('#convertBtn'),
+    convertBtnLabel: $('#convertBtnLabel'),
+    toastRegion: $('#toastRegion')
+  };
+
+  /* ---------------------------------------------------------------------
+     轻量编码探测：只读取容器头或 TS 的 PAT/PMT，不解码视频
+     --------------------------------------------------------------------- */
+  function tsPayloadStart(bytes, i, pusi) {
+    const afc = (bytes[i + 3] >> 4) & 3;
+    if (afc === 0 || afc === 2) return -1;
+    let p = i + 4;
+    if (afc === 3) p += 1 + bytes[i + 4];
+    if (pusi) p += 1 + bytes[p];
+    return p < i + 188 ? p : -1;
+  }
+
+  async function detectTsHevc(file) {
+    try {
+      const bytes = new Uint8Array(await file.slice(0, Math.min(file.size, 2 * 1024 * 1024)).arrayBuffer());
+      const pmtPids = new Set();
+      for (let i = 0; i + 188 <= bytes.length; i += 188) {
+        if (bytes[i] !== 0x47) continue;
+        const pusi = (bytes[i + 1] & 0x40) !== 0;
+        if (!pusi) continue;
+        const pid = ((bytes[i + 1] & 0x1f) << 8) | bytes[i + 2];
+        if (pid !== 0 && !pmtPids.has(pid)) continue;
+        const p = tsPayloadStart(bytes, i, pusi);
+        if (p < 0 || p + 3 > i + 188) continue;
+        const tableId = bytes[p];
+        const sectionLen = ((bytes[p + 1] & 0x0f) << 8) | bytes[p + 2];
+        const secEnd = Math.min(i + 188, p + 3 + sectionLen);
+        if (pid === 0 && tableId === 0x00) {
+          for (let q = p + 8; q + 4 <= secEnd - 4; q += 4) {
+            if (bytes[q] === 0 && bytes[q + 1] === 0) continue;
+            pmtPids.add(((bytes[q + 2] & 0x1f) << 8) | bytes[q + 3]);
+          }
+        } else if (tableId === 0x02 && sectionLen >= 13 && p + 12 <= secEnd) {
+          const programInfoLen = ((bytes[p + 10] & 0x0f) << 8) | bytes[p + 11];
+          let pos = p + 12 + programInfoLen;
+          const loopEnd = secEnd - 4;
+          while (pos + 5 <= loopEnd) {
+            const streamType = bytes[pos];
+            const esLen = ((bytes[pos + 3] & 0x0f) << 8) | bytes[pos + 4];
+            if (streamType === 0x24) return true; // ITU-T H.265 / HEVC
+            pos += 5 + esLen;
+          }
+        }
+      }
+    } catch (_) { /* ignore */ }
+    return false;
+  }
+
+  function findIsoVideoCodec(u8, start, end, depth) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let off = start;
+    while (off + 8 <= end) {
+      let size = dv.getUint32(off);
+      const type = String.fromCharCode(u8[off + 4], u8[off + 5], u8[off + 6], u8[off + 7]);
+      let head = 8;
+      if (size === 1) {
+        if (off + 16 > end) break;
+        size = dv.getUint32(off + 8) * 4294967296 + dv.getUint32(off + 12);
+        head = 16;
+      } else if (size === 0) {
+        size = end - off;
+      }
+      if (size < head || off + size > end) break;
+      if (type === 'stsd' && depth < 8) {
+        const boxEnd = off + size;
+        let p = off + head + 8; // FullBox 头 + entry_count
+        while (p + 8 <= boxEnd) {
+          const esize = dv.getUint32(p);
+          const etype = String.fromCharCode(u8[p + 4], u8[p + 5], u8[p + 6], u8[p + 7]);
+          if (esize < 8 || p + esize > boxEnd) break;
+          if (['hvc1', 'hev1', 'dvhe', 'dvh1'].includes(etype)) return 'hevc';
+          if (['avc1', 'avc3'].includes(etype)) return 'avc';
+          if (['vp09', 'av01', 'mp4v'].includes(etype)) return 'other';
+          p += esize;
+        }
+      } else if (['moov', 'trak', 'mdia', 'minf', 'stbl'].includes(type) && depth < 6) {
+        const found = findIsoVideoCodec(u8, off + head, off + size, depth + 1);
+        if (found) return found;
+      }
+      off += size;
+    }
+    return '';
+  }
+
+  /* 跳过 mdat，仅读取 moov 的 stsd 样本描述，识别 MP4 / MOV / M4V 的视频编码 */
+  async function detectIsoVideoCodec(file) {
+    try {
+      const size = file.size || 0;
+      let off = 0;
+      for (let guard = 0; guard < 64 && off + 8 <= size; guard += 1) {
+        const head = new Uint8Array(await file.slice(off, Math.min(size, off + 16)).arrayBuffer());
+        if (head.length < 8) break;
+        const dv = new DataView(head.buffer);
+        let bsize = dv.getUint32(0);
+        const type = String.fromCharCode(head[4], head[5], head[6], head[7]);
+        let hdr = 8;
+        if (bsize === 1) {
+          if (head.length < 16) break;
+          bsize = dv.getUint32(8) * 4294967296 + dv.getUint32(12);
+          hdr = 16;
+        } else if (bsize === 0) {
+          bsize = size - off;
+        }
+        if (bsize < hdr) break;
+        if (type === 'moov') {
+          if (bsize > 48 * 1024 * 1024) return '';
+          const u8 = new Uint8Array(await file.slice(off + hdr, off + bsize).arrayBuffer());
+          return findIsoVideoCodec(u8, 0, u8.length, 0);
+        }
+        off += bsize;
+      }
+    } catch (_) { /* ignore */ }
+    return '';
+  }
+
+  /* ---------------------------------------------------------------------
+     文件识别、目标格式与提示
+     --------------------------------------------------------------------- */
+  function targetsFor(kind, ext, opts = {}) {
+    const T = (value, label, title = '') => ({ value, label, title });
+    switch (kind) {
+      case 'video-ts':
+        return [
+          opts.hevc
+            ? T('mp4', 'MP4（H.264）', '检测到 HEVC (H.265)：转码为兼容性更好的 H.264 / AAC MP4')
+            : T('mp4', 'MP4（无损）', '用 mux.js 无损快速重封装为 MP4，不重新编码'),
+          T('wav', 'WAV', '提取首个音轨为 WAV'),
+          T('mp3', 'MP3', '提取首个音轨为 MP3'),
+          T('png', 'PNG 截帧', '截取第 1 秒画面，不足 1 秒自动取首帧'),
+          T('jpg', 'JPG 截帧', '截取第 1 秒画面，不足 1 秒自动取首帧')
+        ];
+      case 'video': {
+        const list = [];
+        // 普通 .mp4 不再提供 MP4→MP4；仅 HEVC .mp4 需要转成 H.264 MP4
+        if (ext !== 'mp4' || opts.hevc) {
+          list.push(T('mp4', 'MP4（H.264）', opts.hevc
+            ? '检测到 HEVC (H.265)：转码为兼容性更好的 H.264 / AAC MP4'
+            : '转码为兼容性最好的 H.264 / AAC MP4'));
+        }
+        // 视频提取音频固定只保留 WAV / MP3 两种常用格式
+        list.push(
+          T('wav', 'WAV', '提取首个音轨为 WAV'),
+          T('mp3', 'MP3', '提取首个音轨为 MP3'),
+          T('png', 'PNG 截帧', '截取第 1 秒画面，不足 1 秒自动取首帧'),
+          T('jpg', 'JPG 截帧', '截取第 1 秒画面，不足 1 秒自动取首帧')
+        );
+        return list;
+      }
+      case 'audio':
+        return ['mp3', 'wav'].filter((v) => v !== ext).map((v) => T(v, v.toUpperCase(), `转为 ${v.toUpperCase()}`));
+      case 'image':
+        return ['png', 'jpg', 'webp', 'bmp', 'ico', 'svg', 'pdf']
+          .filter((v) => v !== ext)
+          .map((v) => T(v, v === 'pdf' ? 'PDF' : v.toUpperCase(),
+            v === 'pdf' ? '单张图片导出为 PDF' : v === 'svg' ? '封装为内嵌位图的 SVG' : v === 'ico' ? '生成多尺寸 ICO 图标' : `转为 ${v.toUpperCase()}`));
+      case 'data':
+      case 'html-table': {
+        const arr = DATA_TARGETS.filter((t) => t.value !== ext).map((t) => T(t.value, t.label, t.title));
+        if (kind === 'html-table') {
+          arr.push(T('md', 'Markdown', '提取 HTML 正文并转为 Markdown'));
+          arr.push(T('txt', 'TXT', '提取可读纯文本'));
+        }
+        return arr;
+      }
+      case 'html-doc':
+        return [T('md', 'Markdown', '转为 Markdown'), T('txt', 'TXT', '提取可读纯文本')];
+      case 'md':
+        return [T('html', 'HTML', '转为带样式的 HTML 文档'), T('txt', 'TXT', '提取可读纯文本')];
+      case 'txt':
+        return [T('md', 'Markdown', '转为 Markdown 文本'), T('html', 'HTML', '转为带样式的 HTML 文档')];
+      case 'zip':
+        return [T('unzip', '解压 ZIP', '在线解压并逐个下载文件')];
+      case 'archive':
+        return [T('unzip', '解压', '在线解压并逐个下载文件（支持 7Z / RAR / TAR / GZ / BZ2 / XZ）')];
+      default:
+        return [];
+    }
+  }
+
+  function defaultTargetFor(kind, ext, targets) {
+    let want = null;
+    if (kind === 'video-ts') want = 'mp4';
+    else if (kind === 'video') want = targets.some((t) => t.value === 'mp4') ? 'mp4' : 'mp3';
+    else if (kind === 'audio') want = ext === 'mp3' ? 'wav' : 'mp3';
+    else if (kind === 'image') want = ext === 'png' ? 'jpg' : 'png';
+    else if (kind === 'md') want = 'html';
+    else if (kind === 'txt') want = 'md';
+    else if (kind === 'html-doc') want = 'md';
+    else if (kind === 'zip' || kind === 'archive') want = 'unzip';
+    else if (kind === 'html-table') want = 'xlsx';
+    else if (kind === 'data') want = { xlsx: 'csv', xls: 'xlsx', csv: 'xlsx', json: 'xlsx', yaml: 'json', xml: 'xlsx' }[ext] || 'xlsx';
+    if (targets.some((t) => t.value === want)) return want;
+    return targets[0] ? targets[0].value : null;
+  }
+
+  function extFromMime(mime) {
+    const m = String(mime || '').toLowerCase().split(';')[0].trim();
+    return ({
+      'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/bmp': 'bmp', 'image/x-icon': 'ico', 'image/vnd.microsoft.icon': 'ico', 'image/svg+xml': 'svg',
+      'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/ogg': 'ogg', 'audio/flac': 'flac', 'audio/x-flac': 'flac', 'audio/aac': 'aac',
+      'video/mp2t': 'ts', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/x-matroska': 'mkv', 'video/x-msvideo': 'avi',
+      'video/x-flv': 'flv', 'video/x-f4v': 'f4v', 'video/x-ms-wmv': 'wmv', 'video/x-ms-asf': 'asf', 'video/3gpp': '3gp', 'video/3gpp2': '3g2', 'video/mpeg': 'mpeg', 'video/ogg': 'ogv', 'application/vnd.rn-realmedia': 'rm', 'application/vnd.rn-realmedia-vbr': 'rmvb',
+      'application/x-7z-compressed': '7z', 'application/vnd.rar': 'rar', 'application/x-rar-compressed': 'rar', 'application/x-tar': 'tar',
+      'application/gzip': 'gz', 'application/x-gzip': 'gz', 'application/x-bzip2': 'bz2', 'application/x-xz': 'xz',
+      'application/pdf': 'pdf', 'application/zip': 'zip', 'application/x-zip-compressed': 'zip',
+      'text/csv': 'csv', 'application/json': 'json', 'text/yaml': 'yaml', 'application/x-yaml': 'yaml', 'text/yaml;charset=utf-8': 'yaml',
+      'application/xml': 'xml', 'text/xml': 'xml', 'text/html': 'html', 'text/markdown': 'md', 'text/plain': 'txt',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx', 'application/vnd.ms-excel': 'xls'
+    })[m] || '';
+  }
+
+  async function analyzeFile(file) {
+    const originalName = file.name || '未命名文件';
+    let ext = extOf(originalName);
+    if (!ext) ext = extFromMime(file.type);
+
+    const f = {
+      id: `f-${state.seq++}`,
+      file,
+      name: originalName,
+      size: file.size || 0,
+      ext,
+      kind: 'unsupported',
+      label: '未知格式',
+      hevc: false,
+      videoCodec: '',
+      archiveType: '',
+      targets: [],
+      target: null,
+      status: 'idle',
+      progress: 0,
+      stage: '',
+      error: '',
+      doneNote: '',
+      note: '',
+      previewUrl: null
+    };
+
+    if (ext === 'ts') {
+      let isTs = false;
+      try {
+        const head = new Uint8Array(await file.slice(0, 377).arrayBuffer());
+        isTs = head.length >= 188 && head[0] === 0x47 && (head.length < 189 || head[188] === 0x47);
+      } catch (_) { /* ignore */ }
+      if (isTs) {
+        f.kind = 'video-ts';
+        f.hevc = await detectTsHevc(file);
+        if (f.hevc) f.videoCodec = 'hevc';
+      } else {
+        f.kind = 'unsupported';
+        f.note = '这个 .ts 文件不是 MPEG-TS 视频，看起来可能是 TypeScript 源码。';
+      }
+    } else if (ext === 'html') {
+      let text = '';
+      try { text = await file.slice(0, 1024 * 1024).text(); } catch (_) { /* ignore */ }
+      if (/<table[\s>]/i.test(text)) {
+        f.kind = 'html-table';
+        f.note = '检测到 HTML 表格：可转为表格数据，也可提取为 Markdown / TXT。';
+      } else {
+        f.kind = 'html-doc';
+      }
+    } else if (VIDEO_EXTS.includes(ext)) {
+      f.kind = 'video';
+      if (['mp4', 'm4v', 'mov'].includes(ext)) {
+        f.videoCodec = await detectIsoVideoCodec(file);
+        f.hevc = f.videoCodec === 'hevc';
+      }
+    } else if (AUDIO_EXTS.includes(ext)) {
+      f.kind = 'audio';
+    } else if (IMAGE_EXTS.includes(ext)) {
+      f.kind = 'image';
+    } else if (DATA_EXTS.includes(ext)) {
+      f.kind = 'data';
+    } else if (ext === 'md') {
+      f.kind = 'md';
+    } else if (ext === 'txt') {
+      f.kind = 'txt';
+    } else if (ext === 'pdf') {
+      f.kind = 'pdf';
+    } else if (ext === 'zip') {
+      f.kind = 'zip';
+    } else if (ARCHIVE_EXTS.includes(ext)) {
+      f.kind = 'archive';
+      f.archiveType = archiveTypeOf(originalName) || ext;
+    } else {
+      f.kind = 'unsupported';
+      if (['heic', 'heif'].includes(ext) || /image\/hei[cf]/i.test(file.type || '')) {
+        f.note = 'HEIC / HEIF 暂不支持，请先导出为 JPG 或 PNG 后再上传。';
+      } else {
+        f.note = ext ? `暂不支持 .${ext} 格式。` : `暂不支持此文件类型${file.type ? `（${file.type}）` : ''}。`;
+      }
+    }
+
+    f.label = f.kind === 'unsupported'
+      ? (f.ext ? f.ext.toUpperCase() : '未知格式')
+      : f.kind === 'archive'
+        ? `${(f.archiveType || f.ext).toUpperCase()} 压缩包`
+        : KIND_LABEL[f.kind];
+    f.targets = targetsFor(f.kind, f.ext, { hevc: f.hevc });
+    f.target = defaultTargetFor(f.kind, f.ext, f.targets);
+    if (f.kind === 'image') {
+      try { f.previewUrl = URL.createObjectURL(file); } catch (_) { f.previewUrl = null; }
+    }
+    return f;
+  }
+
+  function hintForFile(f) {
+    if (f.kind === 'unsupported') return f.note;
+    if (f.kind === 'pdf') return f.note;
+    if (f.kind === 'image') {
+      if (f.target === 'svg') return 'SVG 采用内嵌位图封装，不会自动描摹成矢量路径。';
+      if (f.target === 'ico') return 'ICO 会按中心方形裁切，并生成 16–256 px 多尺寸图标。';
+      if (f.target === 'jpg') return 'JPG 不支持透明，透明区域会以白色填充。';
+      if (f.target === 'pdf') return '单张图片导出为独立 PDF；多张图片可用底部“图片合并 PDF”。';
+      if (f.target === 'bmp') return '超大图片会等比缩小到 1200 万像素以内，保证手机端稳定。';
+      return '';
+    }
+    if (f.kind === 'video-ts') {
+      if (f.target === 'mp4') return f.hevc
+        ? '检测到 HEVC (H.265) 视频：将转码为兼容性最好的 H.264 / AAC MP4。'
+        : '优先无损重封装；仅当原编码不兼容时，自动切换为兼容转码。';
+      if (f.target === 'png' || f.target === 'jpg') return '默认截取第 1 秒画面，不足 1 秒自动取首帧。';
+      if (f.target === 'wav' || f.target === 'mp3') return `提取首个音轨并转为 ${f.target.toUpperCase()}。`;
+    }
+    if (f.kind === 'video') {
+      if (f.target === 'mp4') return f.hevc
+        ? '检测到 HEVC (H.265) 视频：将转码为兼容性最好的 H.264 / AAC MP4；时长越长耗时越久。'
+        : '转为兼容性最好的 H.264 / AAC MP4；重编码耗时与视频时长有关。';
+      if (f.target === 'png' || f.target === 'jpg') return '默认截取第 1 秒画面，不足 1 秒自动取首帧。';
+      if (f.target === 'wav' || f.target === 'mp3') return `提取首个音轨并转为 ${f.target.toUpperCase()}（视频提取音频仅提供 WAV / MP3）。`;
+    }
+    if (f.kind === 'zip') return '在线解压，不覆盖原压缩包；每个文件可单独下载。';
+    if (f.kind === 'archive') return '在线解压，不覆盖原压缩包；TAR.GZ 等双层归档会自动解开。';
+    if (f.kind === 'data') return '含多个工作表的 Excel 转表格格式时使用首个工作表。';
+    if (f.kind === 'html-table') return f.note;
+    return '';
+  }
+
+  function syncPdfNotes() {
+    const pdfs = state.files.filter((f) => f.kind === 'pdf');
+    pdfs.forEach((f) => {
+      f.note = pdfs.length >= 2
+        ? `已加入批量合并（共 ${pdfs.length} 个 PDF），在底部点击“合并 PDF”。`
+        : '再添加 1 个 PDF 即可合并；合并后在下方下载。';
+      if (!state.busy && f.status === 'idle') updateCard(f);
+    });
+  }
+
+  /* ---------------------------------------------------------------------
+     文件列表渲染
+     --------------------------------------------------------------------- */
+  function updateProgressDom(pct, text) {
+    const p = Math.round(clamp01(pct) * 100);
+    els.globalProgress.hidden = false;
+    els.gpPct.textContent = `${p}%`;
+    els.gpBar.style.width = `${p}%`;
+    els.gpTrack.setAttribute('aria-valuenow', String(p));
+    if (text != null) els.gpDetail.textContent = text;
+  }
+
+  function showGlobalProgress(title, detail = '', pct = 0) {
+    els.gpTitle.textContent = title;
+    els.gpDetail.textContent = detail;
+    updateProgressDom(pct, detail);
+  }
+
+  function hideGlobalProgress() {
+    els.globalProgress.hidden = true;
+    els.gpBar.style.width = '0%';
+    els.gpPct.textContent = '0%';
+    els.gpTrack.setAttribute('aria-valuenow', '0');
+  }
+
+  function fileCardHTML(f) {
+    const tint = tintFor(f.kind);
+    const icon = iconForKind(f.kind);
+    const visual = f.previewUrl
+      ? `<img src="${esc(f.previewUrl)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+      : `<svg class="ico" aria-hidden="true"><use href="#${icon}"/></svg>`;
+
+    let controls = '';
+    if (f.targets.length) {
+      const chips = f.targets.map((t) => {
+        const active = f.target === t.value;
+        return `<button class="chip${active ? ' is-active' : ''}" type="button" data-action="target" data-target="${esc(t.value)}" aria-pressed="${active}" title="${esc(t.title || '')}"${state.busy || f.status === 'working' ? ' disabled' : ''}>${esc(t.label)}</button>`;
+      }).join('');
+      controls = `<div class="file-controls"><span class="targets-label">转为</span><div class="target-chips" role="group" aria-label="${esc(f.name)} 的目标格式">${chips}</div></div>`;
+    } else if (f.kind === 'pdf') {
+      controls = `<div class="file-controls"><div class="file-pdf-box"><svg class="ico" aria-hidden="true"><use href="#i-merge"/></svg><span>PDF 只参与合并：添加 2 个或更多 PDF 后，在底部点击“合并 PDF”。</span></div></div>`;
+    }
+
+    return `<article class="file-card" id="card-${f.id}" data-id="${f.id}" data-ext="${esc(f.ext)}" data-kind="${f.kind}">
+      <div class="file-main">
+        <div class="file-visual tint-${tint}" aria-hidden="true">${visual}</div>
+        <div class="file-info">
+          <h3 class="file-name" title="${esc(f.name)}">${esc(f.name)}</h3>
+          <div class="file-meta">
+            <span class="format-tag">${esc(f.ext ? f.ext.toUpperCase() : f.label)}</span>
+            <span>${esc(f.label)}</span>
+            <i class="meta-sep" aria-hidden="true"></i>
+            <span>${fmtBytes(f.size)}</span>
+          </div>
+        </div>
+        <button class="remove-btn" type="button" data-action="remove" aria-label="移除 ${esc(f.name)}" title="移除文件"${state.busy || f.status === 'working' ? ' disabled' : ''}>
+          <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      ${controls}
+      <div class="file-status-area"></div>
+    </article>`;
+  }
+
+  function updateCard(f) {
+    const card = document.getElementById(`card-${f.id}`);
+    if (!card) return;
+    card.classList.toggle('is-working', f.status === 'working');
+    card.classList.toggle('is-done', f.status === 'done');
+    card.classList.toggle('is-error', f.status === 'error');
+
+    const working = f.status === 'working';
+    $$('button[data-action="target"]', card).forEach((btn) => {
+      const active = btn.dataset.target === f.target;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      btn.disabled = state.busy || working;
+    });
+    const removeBtn = $('button[data-action="remove"]', card);
+    if (removeBtn) removeBtn.disabled = state.busy || working;
+
+    const area = $('.file-status-area', card);
+    if (!area) return;
+    if (working) {
+      const pct = Math.round(clamp01(f.progress) * 100);
+      area.innerHTML = `<div class="file-progress-row">
+        <div class="mini-track" aria-hidden="true"><div class="mini-fill" id="mini-fill-${f.id}" style="width:${pct}%"></div></div>
+        <span class="file-progress-text" id="mini-text-${f.id}">${esc(f.stage || '正在处理…')}</span>
+        <span class="file-progress-pct" id="mini-pct-${f.id}">${pct}%</span>
+      </div>`;
+    } else if (f.status === 'error') {
+      area.innerHTML = `<div class="file-error" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span>${esc(f.error || '转换失败，请重试')}</span></div>`;
+    } else if (f.status === 'done') {
+      area.innerHTML = `<div class="file-done"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"/></svg><span>${esc(f.doneNote || '已生成结果，可在下方下载')}</span></div>`;
+    } else {
+      const hint = hintForFile(f);
+      if (!hint) { area.innerHTML = ''; return; }
+      const isWarn = f.kind === 'unsupported';
+      area.innerHTML = `<div class="file-hint"${isWarn ? ' style="color:var(--warn);border-top-color:#F0E2C4"' : ''}><svg class="ico" aria-hidden="true"><use href="#${isWarn ? 'i-alert' : 'i-info'}"/></svg><span>${esc(hint)}</span></div>`;
+    }
+  }
+
+  function updateCardProgressFast(f) {
+    const fill = document.getElementById(`mini-fill-${f.id}`);
+    if (!fill) { updateCard(f); return; }
+    const pct = Math.round(clamp01(f.progress) * 100);
+    fill.style.width = `${pct}%`;
+    const t = document.getElementById(`mini-text-${f.id}`);
+    const p = document.getElementById(`mini-pct-${f.id}`);
+    if (t) t.textContent = f.stage || '正在处理…';
+    if (p) p.textContent = `${pct}%`;
+  }
+
+  function setFileProgress(f, ratio, stage) {
+    f.progress = Math.max(f.progress || 0, clamp01(ratio));
+    if (stage) f.stage = stage;
+    updateCardProgressFast(f);
+  }
+
+  function renderFileList() {
+    els.fileCount.textContent = String(state.files.length);
+    els.fileList.innerHTML = state.files.map(fileCardHTML).join('');
+    state.files.forEach((f) => updateCard(f));
+  }
+
+  function updateActionBar() {
+    const files = state.files;
+    els.actionBar.hidden = files.length === 0;
+    if (!files.length) return;
+
+    const eligible = files.filter((f) => f.targets.length > 0 && f.target);
+    const pdfCount = files.filter((f) => f.kind === 'pdf').length;
+    const imgCount = files.filter((f) => f.kind === 'image').length;
+    const totalSize = files.reduce((sum, f) => sum + (f.size || 0), 0);
+
+    els.barTitle.textContent = `${files.length} 个文件`;
+    els.barSub.textContent = `${eligible.length} 项待转换 · ${fmtBytes(totalSize)}`;
+
+    const shortcuts = [];
+    shortcuts.push(`<button type="button" class="shortcut" data-shortcut="zip"${state.busy ? ' disabled' : ''}><svg class="ico" aria-hidden="true"><use href="#i-zip"/></svg>打包为 ZIP</button>`);
+    if (imgCount >= 2) {
+      shortcuts.push(`<button type="button" class="shortcut" data-shortcut="images-pdf"${state.busy ? ' disabled' : ''}><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>图片合并 PDF (${imgCount})</button>`);
+    }
+    if (pdfCount >= 2) {
+      const featured = eligible.length === 0 ? ' is-featured' : '';
+      shortcuts.push(`<button type="button" class="shortcut${featured}" data-shortcut="pdfs"${state.busy ? ' disabled' : ''}><svg class="ico" aria-hidden="true"><use href="#i-merge"/></svg>合并 PDF (${pdfCount})</button>`);
+    }
+    els.barShortcuts.innerHTML = shortcuts.join('');
+
+    let label = '开始转换';
+    let disabled = state.busy || eligible.length === 0;
+    if (state.busy) label = '正在处理…';
+    else if (eligible.length === 0) label = '暂无可转换项';
+    else label = `开始转换 (${eligible.length})`;
+    els.convertBtnLabel.textContent = label;
+    els.convertBtn.disabled = disabled;
+  }
+
+  function syncEmptyState() {
+    const hasFiles = state.files.length > 0;
+    const hasResults = state.results.length > 0;
+    const work = hasFiles || hasResults;
+    els.workspace.hidden = !work;
+    els.capSection.hidden = work;
+    els.filesHead.hidden = !hasFiles;
+    els.fileCount.textContent = String(state.files.length);
+    document.body.classList.toggle('has-files', work);
+    if (!work) hideGlobalProgress();
+  }
+
+  function setBusy(value) {
+    state.busy = value;
+    document.body.classList.toggle('is-busy', value);
+    if (value) {
+      $$('#fileList button').forEach((btn) => { btn.disabled = true; });
+    } else {
+      state.files.forEach((f) => updateCard(f));
+    }
+    const total = state.results.reduce((sum, g) => sum + g.items.length, 0);
+    $$('#resultList .download-btn, #clearResultsBtn, #downloadAllBtn').forEach((btn) => { btn.disabled = value || (btn === els.downloadAllBtn && total === 0); });
+    els.downloadAllBtn.disabled = value || total === 0;
+    if (els.downloadAllLabel) els.downloadAllLabel.textContent = value ? '正在处理…' : `全部下载（ZIP${total > 1 ? ` · ${total} 项` : ''}）`;
+    updateActionBar();
+  }
+
+  /* ---------------------------------------------------------------------
+     结果渲染与下载
+     --------------------------------------------------------------------- */
+  function resultItemHTML(item) {
+    const metaBits = [
+      `<span class="format-tag">${esc(item.formatLabel || formatLabel(item.ext))}</span>`,
+      `<span>${fmtBytes(item.blob.size)}</span>`
+    ];
+    if (item.path && item.path !== item.name) metaBits.push(`<span>ZIP 内路径：${esc(item.path)}</span>`);
+    if (item.note) metaBits.push(`<span class="result-note">${esc(item.note)}</span>`);
+    const saveLabel = isIOSDevice() ? '保存' : '下载';
+    return `<div class="result-item" data-result-item="${item.id}" data-name="${esc(item.name)}">
+      <div class="result-visual" aria-hidden="true"><svg class="ico"><use href="#${iconForExt(item.ext)}"/></svg></div>
+      <div class="result-info">
+        <p class="result-name" title="${esc(item.name)}">${esc(item.name)}</p>
+        <div class="result-meta">${metaBits.join('')}</div>
+      </div>
+      <button class="download-btn" type="button" data-download="${item.id}" aria-label="${saveLabel} ${esc(item.name)}"${state.busy ? ' disabled' : ''}>
+        <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>${saveLabel}
+      </button>
+    </div>`;
+  }
+
+  function renderResults() {
+    const groups = state.results;
+    const total = groups.reduce((sum, g) => sum + g.items.length, 0);
+    els.resultSection.hidden = groups.length === 0;
+    els.resultCount.textContent = String(total);
+    els.downloadAllBtn.disabled = state.busy || total === 0;
+    els.clearResultsBtn.disabled = state.busy;
+    els.downloadAllLabel.textContent = state.busy ? '正在处理…' : `全部下载（ZIP${total > 1 ? ` · ${total} 项` : ''}）`;
+    if (!groups.length) { els.resultList.innerHTML = ''; return; }
+
+    els.resultList.innerHTML = groups.map((group) => {
+      const items = group.items.map(resultItemHTML).join('');
+      if (group.kind === 'unzip') {
+        return `<div class="result-group" data-group="${group.id}">
+          <div class="result-group-head">
+            <div class="result-group-name"><svg class="ico" aria-hidden="true"><use href="#i-zip"/></svg><span>${esc(group.title)}</span></div>
+            <span class="result-group-meta">${group.items.length} 个文件 · 可逐个下载</span>
+          </div>
+          ${items}
+        </div>`;
+      }
+      return `<div class="result-group" data-group="${group.id}">${items}</div>`;
+    }).join('');
+  }
+
+  function normalizeResultItem(item) {
+    const it = {
+      id: item.id || `r-${state.resultSeq++}`,
+      name: item.name || '转换结果',
+      blob: item.blob,
+      ext: item.ext || extOf(item.name) || 'bin',
+      formatLabel: item.formatLabel || '',
+      note: item.note || '',
+      path: item.path || ''
+    };
+    if (!it.formatLabel) it.formatLabel = formatLabel(it.ext);
+    return it;
+  }
+
+  function addResultGroup(group) {
+    const normalized = {
+      id: group.id || `g-${state.groupSeq++}`,
+      title: group.title || '转换结果',
+      kind: group.kind || 'single',
+      items: (group.items || []).filter((it) => it && it.blob).map(normalizeResultItem)
+    };
+    if (!normalized.items.length) return;
+    state.results.unshift(normalized);
+    renderResults();
+    syncEmptyState();
+  }
+
+  function findResultItem(id) {
+    for (const group of state.results) {
+      const item = group.items.find((it) => it.id === id);
+      if (item) return item;
+    }
+    return null;
+  }
+
+  async function saveBlob(blob, filename) {
+    if (isIOSDevice() && typeof navigator.share === 'function' && typeof File === 'function') {
+      try {
+        const file = new File([blob], filename, { type: blob.type || MIME.binary });
+        if (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: filename });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            // 分享不可用时回退到普通下载
+          }
+        }
+      } catch (_) { /* 回退到普通下载 */ }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function toast(message, type = 'info', duration = 3200) {
+    while (els.toastRegion.children.length >= 3) els.toastRegion.firstElementChild.remove();
+    const el = document.createElement('div');
+    el.className = `toast${type === 'success' ? ' is-success' : type === 'error' ? ' is-error' : ''}`;
+    const icon = type === 'success' ? 'i-check-circle' : type === 'error' ? 'i-alert' : 'i-info';
+    el.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#${icon}"/></svg><span>${esc(message)}</span>`;
+    els.toastRegion.appendChild(el);
+    setTimeout(() => {
+      el.style.transition = 'opacity .22s ease, transform .22s ease';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(5px)';
+      setTimeout(() => el.remove(), 240);
+    }, duration);
+  }
+
+  function scrollToResults() {
+    if (els.resultSection.hidden) return;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => els.resultSection.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }), 80);
+  }
+
+  /* ---------------------------------------------------------------------
+     添加 / 移除文件
+     --------------------------------------------------------------------- */
+  async function addFiles(fileList) {
+    const incoming = Array.from(fileList || []);
+    if (!incoming.length) return;
+    if (state.busy) { toast('正在处理中，请等本轮完成后再添加文件'); return; }
+    let unsupported = 0;
+    for (const file of incoming) {
+      const f = await analyzeFile(file);
+      state.files.push(f);
+      if (f.kind === 'unsupported') unsupported += 1;
+    }
+    syncPdfNotes();
+    renderFileList();
+    updateActionBar();
+    syncEmptyState();
+    if (unsupported) toast(`已添加 ${incoming.length} 个文件，其中 ${unsupported} 个暂不支持，已在列表中说明`, 'info', 4200);
+  }
+
+  function removeFile(id) {
+    if (state.busy) { toast('正在处理中，暂时不能移除文件'); return; }
+    const index = state.files.findIndex((f) => f.id === id);
+    if (index < 0) return;
+    const [removed] = state.files.splice(index, 1);
+    if (removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+    syncPdfNotes();
+    renderFileList();
+    updateActionBar();
+    syncEmptyState();
+  }
+
+  function clearAllFiles() {
+    if (state.busy) { toast('正在处理中，暂时不能清空列表'); return; }
+    state.files.forEach((f) => { if (f.previewUrl) URL.revokeObjectURL(f.previewUrl); });
+    state.files = [];
+    renderFileList();
+    updateActionBar();
+    syncEmptyState();
+  }
+
+  function clearAllResults() {
+    if (state.busy) { toast('正在处理中，请稍候'); return; }
+    state.results = [];
+    renderResults();
+    syncEmptyState();
+  }
+
+  function retargetFile(id, target) {
+    if (state.busy) { toast('正在处理中，暂时不能更改目标格式'); return; }
+    const f = state.files.find((x) => x.id === id);
+    if (!f || !f.targets.some((t) => t.value === target)) return;
+    f.target = target;
+    if (f.status === 'working') return;
+    f.status = 'idle';
+    f.error = '';
+    f.doneNote = '';
+    f.progress = 0;
+    f.stage = '';
+    updateCard(f);
+    updateActionBar();
+  }
+
+  /* =====================================================================
+     图片：JPG / PNG / WebP / BMP / ICO / SVG 互转 + 图片 → PDF
+     大图等比缩到 1200 万像素 / 4096 px 以内，保证 iPhone Safari 稳定
+     ===================================================================== */
+  const IMAGE_MAX_SIDE = 4096;
+  const IMAGE_MAX_PIXELS = 12_000_000;
+  const WEBP_MODULE_URLS = [
+    'https://fastly.jsdelivr.net/npm/@jsquash/webp@1.5.0/+esm',
+    'https://cdn.jsdelivr.net/npm/@jsquash/webp@1.5.0/+esm'
+  ];
+  let webpModulePromise = null;
+
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+
+  function fitImageSize(w, h) {
+    const sw = Math.max(1, w), sh = Math.max(1, h);
+    const scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(sw, sh), Math.sqrt(IMAGE_MAX_PIXELS / (sw * sh)));
+    return { width: Math.max(1, Math.round(sw * scale)), height: Math.max(1, Math.round(sh * scale)), scaled: scale < 0.999 };
+  }
+
+  function canvasToBlob(canvas, type, quality) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('浏览器无法编码输出图片'));
+      }, type, quality);
+    });
+  }
+
+  function loadImageElement(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片解码失败')); };
+      img.src = url;
+    });
+  }
+
+  async function decodeToDrawable(blob) {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bmp = await createImageBitmap(blob);
+        return { source: bmp, w: bmp.width, h: bmp.height, close: () => { try { bmp.close(); } catch (_) {} } };
+      } catch (_) { /* 回退到 <img> */ }
+    }
+    const img = await loadImageElement(blob);
+    return { source: img, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, close: () => {} };
+  }
+
+  function sanitizeSvg(text) {
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) throw new Error('SVG 内容无法解析');
+    const svg = doc.documentElement;
+    if (!svg || svg.localName !== 'svg') throw new Error('不是有效的 SVG 文件');
+    doc.querySelectorAll('script, foreignObject, iframe, object, embed').forEach((n) => n.remove());
+    const stripCss = (css) => String(css || '')
+      .replace(/@import[^;]+;?/gi, '')
+      .replace(/url\(\s*(['"]?)(?!#|data:image\/)[^)]*\)/gi, 'none');
+    const all = [svg, ...doc.querySelectorAll('*')];
+    all.forEach((el) => {
+      Array.from(el.attributes).forEach((attr) => {
+        const name = attr.name.toLowerCase();
+        const val = attr.value;
+        if (name.startsWith('on')) { el.removeAttribute(attr.name); return; }
+        if (name === 'href' || name === 'xlink:href') {
+          const v = val.trim();
+          if (!v.startsWith('#') && !/^data:image\//i.test(v)) el.removeAttribute(attr.name);
+          return;
+        }
+        if (name === 'style') el.setAttribute(attr.name, stripCss(val));
+      });
+      if (el.localName === 'style') el.textContent = stripCss(el.textContent);
+    });
+
+    const numeric = (s) => /^\s*\d+(\.\d+)?(px)?\s*$/i.test(s || '') ? parseFloat(s) : 0;
+    let w = numeric(svg.getAttribute('width'));
+    let h = numeric(svg.getAttribute('height'));
+    const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    const vw = Number.isFinite(vb[2]) && vb[2] > 0 ? vb[2] : 0;
+    const vh = Number.isFinite(vb[3]) && vb[3] > 0 ? vb[3] : 0;
+    if (!(w > 0 && h > 0)) {
+      if (vw > 0 && vh > 0) { w = vw; h = vh; }
+      else { w = 1000; h = 1000; }
+      svg.setAttribute('width', String(w));
+      svg.setAttribute('height', String(h));
+    }
+    if (!(vw > 0 && vh > 0)) svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    return { text: new XMLSerializer().serializeToString(svg), width: w, height: h };
+  }
+
+  function extractMaskColor(mask, value) {
+    if (!mask) return 0;
+    let shift = 0;
+    while (shift < 32 && ((mask >>> shift) & 1) === 0) shift += 1;
+    const bits = mask >>> shift;
+    return Math.round((((value & mask) >>> shift) / (bits || 1)) * 255);
+  }
+
+  /* 解析 BMP / ICO 内部的 DIB 位图（支持 1/4/8/16/24/32 bpp 与 BI_BITFIELDS） */
+  function parseDibPixels(bytes, dibStart, opts = {}) {
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const headerSize = dv.getUint32(dibStart, true);
+    if (headerSize < 40) throw new Error('不支持的 BMP 头');
+    const width = dv.getInt32(dibStart + 4, true);
+    const heightRaw = dv.getInt32(dibStart + 8, true);
+    const ico = !!opts.ico;
+    const height = ico ? Math.floor(Math.abs(heightRaw) / 2) : Math.abs(heightRaw);
+    const topDown = !ico && heightRaw < 0;
+    const bpp = dv.getUint16(dibStart + 14, true);
+    const compression = dv.getUint32(dibStart + 16, true);
+    const clrUsed = headerSize >= 36 ? dv.getUint32(dibStart + 32, true) : 0;
+    if (!(width > 0 && height > 0) || ![1, 4, 8, 16, 24, 32].includes(bpp)) throw new Error('不支持的 BMP 位深');
+    if (![0, 3, 6].includes(compression)) throw new Error('不支持的 BMP 压缩方式');
+
+    let masks = null;
+    if (compression === 3 || compression === 6 || bpp === 16) {
+      if (headerSize >= 52) {
+        masks = {
+          r: dv.getUint32(dibStart + 40, true), g: dv.getUint32(dibStart + 44, true),
+          b: dv.getUint32(dibStart + 48, true), a: headerSize >= 56 ? dv.getUint32(dibStart + 52, true) : 0
+        };
+      } else if (compression !== 0) {
+        masks = { r: dv.getUint32(dibStart + 40, true), g: dv.getUint32(dibStart + 44, true), b: dv.getUint32(dibStart + 48, true), a: 0 };
+      } else if (bpp === 16) {
+        masks = { r: 0x7C00, g: 0x03E0, b: 0x001F, a: 0 };
+      }
+    }
+    if (bpp === 32 && !masks) masks = { r: 0x00FF0000, g: 0x0000FF00, b: 0x000000FF, a: 0xFF000000 };
+    if (bpp === 24 && !masks) masks = { r: 0x00FF0000, g: 0x0000FF00, b: 0x000000FF, a: 0 };
+
+    const paletteCount = bpp <= 8 ? Math.min(256, clrUsed || (1 << bpp)) : 0;
+    const paletteStart = dibStart + headerSize + ((compression === 3 && headerSize === 40) ? 12 : 0);
+    const rowStride = Math.floor((width * bpp + 31) / 32) * 4;
+    const pixelStart = opts.pixelStart != null
+      ? opts.pixelStart
+      : (dibStart + headerSize + ((compression === 3 && headerSize === 40) ? 12 : 0) + paletteCount * 4);
+    if (pixelStart + rowStride * height > bytes.length) throw new Error('BMP 像素数据不完整');
+
+    const palette = [];
+    for (let i = 0; i < paletteCount; i += 1) {
+      const p = paletteStart + i * 4;
+      palette.push({ r: bytes[p + 2], g: bytes[p + 1], b: bytes[p], a: 255 });
+    }
+    const andMaskOffset = opts.andMaskOffset != null
+      ? opts.andMaskOffset
+      : (ico ? pixelStart + rowStride * height : null);
+    const maskStride = Math.floor((width + 31) / 32) * 4;
+
+    let allAlphaZero = bpp === 32;
+    if (bpp === 32) {
+      for (let y = 0; y < height && allAlphaZero; y += 1) {
+        const rowSrc = topDown ? y : height - 1 - y;
+        const rowOff = pixelStart + rowSrc * rowStride;
+        for (let x = 0; x < width; x += 1) {
+          if (bytes[rowOff + x * 4 + 3] !== 0) { allAlphaZero = false; break; }
+        }
+      }
+    }
+
+    const out = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) {
+      const rowSrc = topDown ? y : height - 1 - y;
+      const rowOff = pixelStart + rowSrc * rowStride;
+      const maskRowOff = andMaskOffset != null ? andMaskOffset + (height - 1 - y) * maskStride : -1;
+      for (let x = 0; x < width; x += 1) {
+        let r = 0, g = 0, b = 0, a = 255;
+        if (bpp === 32) {
+          const p = rowOff + x * 4;
+          if (compression === 0) { b = bytes[p]; g = bytes[p + 1]; r = bytes[p + 2]; a = bytes[p + 3]; }
+          else {
+            const v = (bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16) | (bytes[p + 3] << 24)) >>> 0;
+            r = extractMaskColor(masks.r, v); g = extractMaskColor(masks.g, v); b = extractMaskColor(masks.b, v);
+            a = masks.a ? extractMaskColor(masks.a, v) : 255;
+          }
+          if (allAlphaZero) a = 255;
+        } else if (bpp === 24) {
+          const p = rowOff + x * 3;
+          b = bytes[p]; g = bytes[p + 1]; r = bytes[p + 2];
+        } else if (bpp === 16) {
+          const p = rowOff + x * 2; const v = bytes[p] | (bytes[p + 1] << 8);
+          r = extractMaskColor(masks.r, v); g = extractMaskColor(masks.g, v); b = extractMaskColor(masks.b, v);
+        } else {
+          const bitPos = x * bpp;
+          const byteVal = bytes[rowOff + (bitPos >> 3)];
+          const shift = 8 - bpp - (bitPos & 7);
+          const idx = (byteVal >> shift) & ((1 << bpp) - 1);
+          const col = palette[idx] || { r: 0, g: 0, b: 0 };
+          r = col.r; g = col.g; b = col.b;
+        }
+        if (ico && maskRowOff >= 0 && (bpp < 32 || allAlphaZero)) {
+          const bit = (bytes[maskRowOff + (x >> 3)] >> (7 - (x & 7))) & 1;
+          if (bit) a = 0;
+        }
+        const q = (y * width + x) * 4;
+        out[q] = r; out[q + 1] = g; out[q + 2] = b; out[q + 3] = a;
+      }
+    }
+    return { width, height, imageData: new ImageData(out, width, height) };
+  }
+
+  function imageDataToCanvas(imageData) {
+    const c = makeCanvas(imageData.width, imageData.height);
+    c.getContext('2d').putImageData(imageData, 0, 0);
+    return c;
+  }
+
+  function decodeBmpBuffer(buffer) {
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length < 26 || bytes[0] !== 0x42 || bytes[1] !== 0x4D) throw new Error('不是有效的 BMP 文件');
+    const dv = new DataView(buffer);
+    const pixelStart = dv.getUint32(10, true);
+    const dib = parseDibPixels(bytes, 14, { pixelStart, ico: false });
+    return { source: imageDataToCanvas(dib.imageData), w: dib.width, h: dib.height, close: () => {} };
+  }
+
+  function isPngBytes(bytes) {
+    return bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47
+      && bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A;
+  }
+
+  async function decodeIcoDrawable(file) {
+    const buffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length < 22) throw new Error('ICO 文件不完整');
+    const dv = new DataView(buffer);
+    if (dv.getUint16(0, true) !== 0 || dv.getUint16(2, true) !== 1) throw new Error('不是有效的 ICO 文件');
+    const count = dv.getUint16(4, true);
+    const entries = [];
+    for (let i = 0; i < count; i += 1) {
+      const p = 6 + i * 16;
+      if (p + 16 > bytes.length) break;
+      const w = dv.getUint8(p) || 256;
+      const h = dv.getUint8(p + 1) || 256;
+      const bpp = dv.getUint16(p + 6, true) || 32;
+      const size = dv.getUint32(p + 8, true);
+      const offset = dv.getUint32(p + 12, true);
+      if (size > 0 && offset + size <= bytes.length) entries.push({ w, h, bpp, size, offset });
+    }
+    if (!entries.length) throw new Error('ICO 中没有可用图像');
+    entries.sort((a, b) => (b.w * b.h - a.w * a.h) || (b.bpp - a.bpp));
+    let lastError = null;
+    for (const entry of entries.slice(0, 4)) {
+      const slice = bytes.slice(entry.offset, entry.offset + entry.size);
+      try {
+        if (isPngBytes(slice)) {
+          const dec = await decodeToDrawable(new Blob([slice], { type: 'image/png' }));
+          return dec;
+        }
+        const dib = parseDibPixels(slice, 0, { ico: true });
+        return { source: imageDataToCanvas(dib.imageData), w: dib.width, h: dib.height, close: () => {} };
+      } catch (err) { lastError = err; }
+    }
+    throw lastError || new Error('ICO 图像解码失败');
+  }
+
+  function drawDecodedToCanvas(dec, opts = {}) {
+    const size = fitImageSize(dec.w, dec.h);
+    const canvas = makeCanvas(size.width, size.height);
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (opts.whiteFill) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    ctx.drawImage(dec.source, 0, 0, canvas.width, canvas.height);
+    if (dec.close) dec.close();
+    return { canvas, scaled: size.scaled, origW: dec.w, origH: dec.h };
+  }
+
+  async function decodeImageToCanvas(f) {
+    if (f.ext === 'svg') {
+      let text;
+      try { text = await f.file.text(); } catch (_) { throw new Error('读取 SVG 文件失败'); }
+      const clean = sanitizeSvg(text);
+      const dec = await decodeToDrawable(new Blob([clean.text], { type: 'image/svg+xml' }));
+      if (!dec.w || !dec.h) { dec.w = clean.width; dec.h = clean.height; }
+      return drawDecodedToCanvas(dec);
+    }
+    if (f.ext === 'ico') {
+      let dec;
+      try { dec = await decodeIcoDrawable(f.file); }
+      catch (err) {
+        try { dec = await decodeToDrawable(f.file); } catch (_) { throw new Error('ICO 图标解码失败，文件可能已损坏'); }
+      }
+      return drawDecodedToCanvas(dec);
+    }
+    let dec;
+    try {
+      dec = await decodeToDrawable(f.file);
+    } catch (err) {
+      if (f.ext === 'bmp') {
+        try { dec = decodeBmpBuffer(await f.file.arrayBuffer()); }
+        catch (_) { throw new Error('BMP 图片解码失败，文件可能已损坏'); }
+      } else {
+        throw new Error('无法解码这张图片，文件可能已损坏');
+      }
+    }
+    if (!dec.w || !dec.h) throw new Error('无法读取图片尺寸');
+    return drawDecodedToCanvas(dec);
+  }
+
+  function isWebPBytes(head) {
+    return head.length >= 12 && head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46
+      && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50;
+  }
+
+  function loadWebpModule() {
+    if (webpModulePromise) return webpModulePromise;
+    webpModulePromise = (async () => {
+      let lastError = null;
+      for (const url of WEBP_MODULE_URLS) {
+        try {
+          const mod = await import(url);
+          if (mod && typeof mod.encode === 'function') return mod;
+        } catch (err) { lastError = err; }
+      }
+      throw Object.assign(new Error('WebP 编码组件加载失败，请检查网络后重试'), { code: 'WEBP_LOAD_FAILED', cause: lastError });
+    })();
+    webpModulePromise.catch(() => { webpModulePromise = null; });
+    return webpModulePromise;
+  }
+
+  async function encodeWebP(canvas, quality = 0.9) {
+    // Chromium / Firefox 优先用原生编码；Safari 若不支持会静默回退 PNG，此时用 WASM 编码器
+    try {
+      const native = await canvasToBlob(canvas, 'image/webp', quality);
+      if (native && native.type === 'image/webp') {
+        const head = new Uint8Array(await native.slice(0, 12).arrayBuffer());
+        if (isWebPBytes(head)) return native;
+      }
+    } catch (_) { /* 使用 WASM 编码 */ }
+    const mod = await loadWebpModule();
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const buf = await mod.encode(imageData, { quality: Math.round(quality * 100) });
+    const head = new Uint8Array(buf.slice(0, 12));
+    if (!isWebPBytes(head)) throw new Error('WebP 编码失败');
+    return new Blob([buf], { type: 'image/webp' });
+  }
+
+  async function encodeJpeg(canvas, quality = 0.92) {
+    const out = makeCanvas(canvas.width, canvas.height);
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(canvas, 0, 0);
+    return canvasToBlob(out, 'image/jpeg', quality);
+  }
+
+  function encodeBmp(canvas) {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const w = canvas.width, h = canvas.height;
+    let hasAlpha = false;
+    for (let i = 3; i < data.length; i += 4) { if (data[i] !== 255) { hasAlpha = true; break; } }
+
+    if (!hasAlpha) {
+      const rowSize = Math.floor((w * 3 + 3) / 4) * 4;
+      const pixelSize = rowSize * h;
+      const buffer = new ArrayBuffer(54 + pixelSize);
+      const dv = new DataView(buffer);
+      const u8 = new Uint8Array(buffer);
+      u8[0] = 0x42; u8[1] = 0x4D;
+      dv.setUint32(2, 54 + pixelSize, true);
+      dv.setUint32(10, 54, true);
+      dv.setUint32(14, 40, true);
+      dv.setInt32(18, w, true);
+      dv.setInt32(22, h, true);
+      dv.setUint16(26, 1, true);
+      dv.setUint16(28, 24, true);
+      dv.setUint32(30, 0, true);
+      dv.setUint32(34, pixelSize, true);
+      dv.setInt32(38, 2835, true);
+      dv.setInt32(42, 2835, true);
+      for (let y = 0; y < h; y += 1) {
+        const src = y * w * 4;
+        const dst = 54 + (h - 1 - y) * rowSize;
+        for (let x = 0; x < w; x += 1) {
+          const s = src + x * 4, d = dst + x * 3;
+          u8[d] = data[s + 2]; u8[d + 1] = data[s + 1]; u8[d + 2] = data[s];
+        }
+      }
+      return new Blob([buffer], { type: 'image/bmp' });
+    }
+
+    const pixelSize = w * h * 4;
+    const offset = 14 + 108;
+    const buffer = new ArrayBuffer(offset + pixelSize);
+    const dv = new DataView(buffer);
+    const u8 = new Uint8Array(buffer);
+    u8[0] = 0x42; u8[1] = 0x4D;
+    dv.setUint32(2, offset + pixelSize, true);
+    dv.setUint32(10, offset, true);
+    dv.setUint32(14, 108, true);
+    dv.setInt32(18, w, true);
+    dv.setInt32(22, h, true);
+    dv.setUint16(26, 1, true);
+    dv.setUint16(28, 32, true);
+    dv.setUint32(30, 3, true); // BI_BITFIELDS
+    dv.setUint32(34, pixelSize, true);
+    dv.setInt32(38, 2835, true);
+    dv.setInt32(42, 2835, true);
+    dv.setUint32(54, 0x00FF0000, true);
+    dv.setUint32(58, 0x0000FF00, true);
+    dv.setUint32(62, 0x000000FF, true);
+    dv.setUint32(66, 0xFF000000, true);
+    dv.setUint32(70, 0x73524742, true); // 'BGRs'
+    for (let y = 0; y < h; y += 1) {
+      const src = y * w * 4;
+      const dst = offset + (h - 1 - y) * w * 4;
+      for (let x = 0; x < w; x += 1) {
+        const s = src + x * 4, d = dst + x * 4;
+        u8[d] = data[s + 2]; u8[d + 1] = data[s + 1]; u8[d + 2] = data[s]; u8[d + 3] = data[s + 3];
+      }
+    }
+    return new Blob([buffer], { type: 'image/bmp' });
+  }
+
+  async function encodeIco(canvas) {
+    const side = Math.min(canvas.width, canvas.height);
+    const sx = Math.floor((canvas.width - side) / 2);
+    const sy = Math.floor((canvas.height - side) / 2);
+    const sizes = [16, 32, 48, 64, 128, 256];
+    const images = [];
+    for (const s of sizes) {
+      const c = makeCanvas(s, s);
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, sx, sy, side, side, 0, 0, s, s);
+      const png = await canvasToBlob(c, 'image/png');
+      images.push({ size: s, bytes: new Uint8Array(await png.arrayBuffer()) });
+      c.width = 0; c.height = 0;
+    }
+    const headerLen = 6 + 16 * images.length;
+    let total = headerLen;
+    images.forEach((img) => { total += img.bytes.length; });
+    const buffer = new ArrayBuffer(total);
+    const dv = new DataView(buffer);
+    const u8 = new Uint8Array(buffer);
+    dv.setUint16(0, 0, true);
+    dv.setUint16(2, 1, true);
+    dv.setUint16(4, images.length, true);
+    let cursor = headerLen;
+    images.forEach((img, i) => {
+      const p = 6 + i * 16;
+      dv.setUint8(p, img.size === 256 ? 0 : img.size);
+      dv.setUint8(p + 1, img.size === 256 ? 0 : img.size);
+      dv.setUint8(p + 2, 0);
+      dv.setUint8(p + 3, 0);
+      dv.setUint16(p + 4, 1, true);
+      dv.setUint16(p + 6, 32, true);
+      dv.setUint32(p + 8, img.bytes.length, true);
+      dv.setUint32(p + 12, cursor, true);
+      u8.set(img.bytes, cursor);
+      cursor += img.bytes.length;
+    });
+    return new Blob([buffer], { type: 'image/x-icon' });
+  }
+
+  async function encodeSvg(canvas) {
+    const png = await canvasToBlob(canvas, 'image/png');
+    const dataUrl = await blobToDataURL(png);
+    const w = canvas.width, h = canvas.height;
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n  <title>内嵌位图（非矢量描摹）</title>\n  <image width="${w}" height="${h}" href="${dataUrl}"/>\n</svg>\n`;
+    return new Blob([xml], { type: 'image/svg+xml' });
+  }
+
+  async function imagesToPdfBlob(imageFiles, onProgress) {
+    onProgress(0.05, '正在按需加载 PDF 组件');
+    await loadScriptLib('jspdf');
+    const { jsPDF } = window.jspdf;
+    const total = imageFiles.length;
+    let pdf = null;
+    for (let i = 0; i < total; i += 1) {
+      const f = imageFiles[i];
+      onProgress(0.10 + 0.62 * (i / total), `正在读取图片 ${i + 1} / ${total}`);
+      const decoded = await decodeImageToCanvas(f);
+      const c = decoded.canvas;
+      const landscape = c.width > c.height;
+      const pw = landscape ? 841.89 : 595.28;
+      const ph = landscape ? 595.28 : 841.89;
+      if (!pdf) {
+        pdf = new jsPDF({ unit: 'pt', format: [pw, ph], orientation: landscape ? 'landscape' : 'portrait', compress: true });
+      } else {
+        pdf.addPage([pw, ph], landscape ? 'landscape' : 'portrait');
+      }
+      const margin = 26;
+      const scale = Math.min((pw - 2 * margin) / c.width, (ph - 2 * margin) / c.height);
+      const dw = c.width * scale, dh = c.height * scale;
+      const x = (pw - dw) / 2, y = (ph - dh) / 2;
+      onProgress(0.12 + 0.62 * ((i + 0.45) / total), `正在写入 PDF 第 ${i + 1} / ${total} 页`);
+      const jpg = await encodeJpeg(c, 0.92);
+      const dataUrl = await blobToDataURL(jpg);
+      pdf.addImage(dataUrl, 'JPEG', x, y, dw, dh, undefined, 'FAST');
+      c.width = 0; c.height = 0;
+      onProgress(0.12 + 0.72 * ((i + 1) / total), `已写入 PDF 第 ${i + 1} / ${total} 页`);
+    }
+    onProgress(0.9, '正在生成 PDF 文件');
+    const blob = pdf.output('blob');
+    onProgress(0.98, 'PDF 已生成');
+    return blob;
+  }
+
+  async function convertImageFile(f, onProgress) {
+    const target = f.target;
+    if (target === 'pdf') {
+      const blob = await imagesToPdfBlob([f], (r, text) => onProgress(0.04 + 0.94 * clamp01(r), text));
+      return {
+        group: {
+          title: f.name, kind: 'single',
+          items: [{ name: withExt(baseName(f.name), 'pdf'), blob, ext: 'pdf', formatLabel: 'PDF', note: 'A4 居中排版' }]
+        }
+      };
+    }
+
+    onProgress(0.05, '正在解码图片');
+    const decoded = await decodeImageToCanvas(f);
+    const c = decoded.canvas;
+    const scaledNote = decoded.scaled ? `已等比缩小到 ${c.width}×${c.height}` : '';
+    let blob = null;
+    let note = '';
+
+    if (target === 'png') {
+      onProgress(0.5, '正在无损编码 PNG');
+      blob = await canvasToBlob(c, 'image/png');
+      note = scaledNote;
+    } else if (target === 'jpg') {
+      onProgress(0.5, '正在编码 JPG（透明区域填白）');
+      blob = await encodeJpeg(c, 0.92);
+      note = scaledNote ? `透明填白 · ${scaledNote}` : '透明区域已填充白色';
+    } else if (target === 'webp') {
+      onProgress(0.46, '正在编码 WebP');
+      blob = await encodeWebP(c, 0.9);
+      note = scaledNote;
+    } else if (target === 'bmp') {
+      onProgress(0.5, '正在编码 BMP');
+      blob = encodeBmp(c);
+      note = scaledNote;
+    } else if (target === 'ico') {
+      onProgress(0.48, '正在生成 16–256 px 多尺寸 ICO');
+      blob = await encodeIco(c);
+      note = '16–256 px 多尺寸 · 中心方形裁切';
+    } else if (target === 'svg') {
+      onProgress(0.5, '正在封装 SVG（内嵌位图）');
+      blob = await encodeSvg(c);
+      note = '内嵌位图封装，不描摹路径';
+    }
+
+    if (!blob) throw new Error('不支持的图片目标格式');
+    c.width = 0; c.height = 0;
+    onProgress(0.96, '正在整理输出文件');
+    return {
+      group: {
+        title: f.name, kind: 'single',
+        items: [{ name: withExt(baseName(f.name), target), blob, ext: target, note }]
+      }
+    };
+  }
+
+  async function mergeImagesToPdfJob(imageFiles, onProgress) {
+    const blob = await imagesToPdfBlob(imageFiles, onProgress);
+    const used = new Set();
+    const name = uniqueName('合并图片.pdf', used);
+    return {
+      title: `图片合并 PDF（${imageFiles.length} 张）`,
+      kind: 'single',
+      items: [{ name, blob, ext: 'pdf', formatLabel: 'PDF', note: `${imageFiles.length} 页 · A4 居中适应` }]
+    };
+  }
+
+  /* =====================================================================
+     表格与数据：XLSX / XLS / CSV / JSON / YAML / XML / HTML 表格
+     ===================================================================== */
+  function stripBom(text) {
+    return String(text ?? '').replace(/^\uFEFF/, '');
+  }
+
+  function cellText(v) {
+    if (v == null) return '';
+    if (v instanceof Date) return formatDateCell(v);
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (typeof v === 'object') return JSON.stringify(v);
+    return String(v);
+  }
+
+  function formatDateCell(d) {
+    if (isNaN(d.getTime())) return '';
+    const iso = d.toISOString();
+    return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.replace('.000Z', 'Z');
+  }
+
+  function cleanValue(v) {
+    if (v == null) return '';
+    if (v instanceof Date) return formatDateCell(v);
+    if (typeof v === 'number') return Number.isFinite(v) ? v : '';
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'string') return v;
+    try { return JSON.stringify(v); } catch (_) { return String(v); }
+  }
+
+  function coerceTextCell(raw) {
+    if (typeof raw !== 'string') return cleanValue(raw);
+    if (raw.length > 0 && raw.length <= 16 && /^-?(0|[1-9]\d{0,14})(\.\d+)?$/.test(raw)) {
+      const n = Number(raw);
+      if (Number.isFinite(n)) return n;
+    }
+    return raw;
+  }
+
+  function dedupeHeaders(rawHeaders, width) {
+    const used = new Set();
+    const counts = new Map();
+    const out = [];
+    const len = Math.max(width || 0, rawHeaders ? rawHeaders.length : 0);
+    for (let i = 0; i < len; i += 1) {
+      let base = cellText(rawHeaders ? rawHeaders[i] : '').trim();
+      if (!base) base = `列${i + 1}`;
+      let name = base;
+      if (used.has(name)) {
+        let n = (counts.get(base) || 1) + 1;
+        while (used.has(`${base}_${n}`)) n += 1;
+        name = `${base}_${n}`;
+        counts.set(base, n);
+      } else if (!counts.has(base)) {
+        counts.set(base, 1);
+      }
+      used.add(name);
+      out.push(name);
+    }
+    return out;
+  }
+
+  function modelFromAoa(aoa, sheetName = 'Sheet1') {
+    const rows = (aoa || []).map((r) => Array.isArray(r) ? r.slice() : [r]);
+    while (rows.length && rows[rows.length - 1].every((c) => cellText(c).trim() === '')) rows.pop();
+    const headerIndex = rows.findIndex((r) => r.some((c) => cellText(c).trim() !== ''));
+    if (headerIndex < 0) throw new Error('文件里没有可用数据');
+    const rawHeaders = rows[headerIndex];
+    const dataRows = rows.slice(headerIndex + 1).filter((r) => r.some((c) => cellText(c).trim() !== ''));
+    const width = Math.max(rawHeaders.length, ...dataRows.map((r) => r.length), 1);
+    const headers = dedupeHeaders(rawHeaders, width);
+    const normalized = dataRows.map((r) => headers.map((_, i) => cleanValue(r[i])));
+    return { name: sheetName, headers, rows: normalized };
+  }
+
+  /* ---------- CSV ---------- */
+  function detectDelimiter(text) {
+    const counts = { ',': 0, ';': 0, '\t': 0, '|': 0 };
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text[i];
+      if (ch === '"') {
+        if (inQuotes && text[i + 1] === '"') i += 1;
+        else inQuotes = !inQuotes;
+      } else if (!inQuotes && (ch === '\n' || ch === '\r')) {
+        break;
+      } else if (!inQuotes && Object.prototype.hasOwnProperty.call(counts, ch)) {
+        counts[ch] += 1;
+      }
+    }
+    let best = ',', bestCount = 0;
+    Object.keys(counts).forEach((k) => { if (counts[k] > bestCount) { best = k; bestCount = counts[k]; } });
+    return best;
+  }
+
+  function parseCsvText(text) {
+    const s = stripBom(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const delim = detectDelimiter(s);
+    const rows = [];
+    let row = [], field = '', inQuotes = false;
+    for (let i = 0; i < s.length; i += 1) {
+      const ch = s[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (s[i + 1] === '"') { field += '"'; i += 1; }
+          else inQuotes = false;
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"' && field === '') {
+        inQuotes = true;
+      } else if (ch === delim) {
+        row.push(field); field = '';
+      } else if (ch === '\n') {
+        row.push(field); field = ''; rows.push(row); row = [];
+      } else {
+        field += ch;
+      }
+    }
+    if (inQuotes) throw new Error('CSV 引号没有正确闭合');
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    while (rows.length && rows[rows.length - 1].every((c) => String(c).trim() === '')) rows.pop();
+    if (!rows.length) throw new Error('CSV 文件为空');
+    return rows;
+  }
+
+  function csvEncodeCell(v) {
+    const s = typeof v === 'string' ? v : cellText(v);
+    if (/[",\r\n]/.test(s) || /^\s|\s$/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  }
+
+  function modelToCsv(model) {
+    const lines = [model.headers, ...model.rows].map((r) => r.map(csvEncodeCell).join(','));
+    return `\uFEFF${lines.join('\r\n')}\r\n`;
+  }
+
+  /* ---------- JSON ---------- */
+  function jsonToModel(parsed) {
+    if (parsed == null) throw new Error('JSON 内容为空，无法转换为表格');
+    let records;
+    if (Array.isArray(parsed)) {
+      if (!parsed.length) throw new Error('JSON 数组为空，无法转换为表格');
+      records = parsed;
+    } else if (typeof parsed === 'object') {
+      records = [parsed];
+    } else {
+      records = [{ value: parsed }];
+    }
+    const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    let headers, rows;
+    if (records.every(isObj)) {
+      const keys = [], seen = new Set();
+      records.forEach((rec) => Object.keys(rec).forEach((k) => { if (!seen.has(k)) { seen.add(k); keys.push(k); } }));
+      if (!keys.length) throw new Error('JSON 对象里没有可用字段');
+      headers = dedupeHeaders(keys, keys.length);
+      const keyForHeader = keys.map((k, i) => k || `列${i + 1}`);
+      rows = records.map((rec) => keyForHeader.map((k, i) => cleanValue(rec[k] ?? rec[headers[i]])));
+    } else if (records.every(Array.isArray)) {
+      const width = Math.max(...records.map((r) => r.length), 0);
+      if (!width) throw new Error('JSON 数组里没有可用数据');
+      headers = Array.from({ length: width }, (_, i) => `列${i + 1}`);
+      rows = records.map((r) => headers.map((_, i) => cleanValue(r[i])));
+    } else {
+      headers = ['值'];
+      rows = records.map((r) => [cleanValue(r)]);
+    }
+    return { name: 'Sheet1', headers, rows };
+  }
+
+  function modelToRecords(model) {
+    return model.rows.map((row) => {
+      const obj = {};
+      model.headers.forEach((h, i) => { obj[h] = cleanValue(row[i]); });
+      return obj;
+    });
+  }
+
+  /* ---------- XML ---------- */
+  function xmlEscape(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+
+  function xmlTagName(header, used) {
+    let base = String(header ?? '').trim().replace(/[^\p{L}\p{N}_.-]/gu, '_');
+    if (!base) base = 'field';
+    if (!/^[\p{L}_]/u.test(base)) base = `col_${base}`;
+    if (/^xml/i.test(base)) base = `f_${base}`;
+    let name = base, i = 2;
+    while (used.has(name)) { name = `${base}_${i}`; i += 1; }
+    used.add(name);
+    return name;
+  }
+
+  function modelToXml(model) {
+    const used = new Set();
+    const tags = model.headers.map((h) => xmlTagName(h, used));
+    const lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<rows>'];
+    model.rows.forEach((row) => {
+      lines.push('  <row>');
+      tags.forEach((tag, i) => lines.push(`    <${tag}>${xmlEscape(cellText(row[i]))}</${tag}>`));
+      lines.push('  </row>');
+    });
+    lines.push('</rows>');
+    return `${lines.join('\n')}\n`;
+  }
+
+  function parseXmlModel(text) {
+    const doc = new DOMParser().parseFromString(stripBom(text), 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('XML 格式有误，无法解析');
+    const root = doc.documentElement;
+    if (!root) throw new Error('XML 文件为空');
+    const rootKids = Array.from(root.children);
+    let rowEls;
+    if (!rootKids.length) {
+      rowEls = [root];
+    } else if (rootKids.length === 1 && rootKids[0].children.length > 0) {
+      rowEls = Array.from(rootKids[0].children);
+    } else {
+      const counts = new Map();
+      rootKids.forEach((el) => counts.set(el.tagName, (counts.get(el.tagName) || 0) + 1));
+      const hasRepeated = Array.from(counts.values()).some((n) => n > 1);
+      rowEls = (rootKids.length > 1 && !hasRepeated) ? [root] : rootKids;
+    }
+
+    const cols = [], seen = new Set();
+    const addCol = (key) => { if (!seen.has(key)) { seen.add(key); cols.push(key); } };
+    rowEls.forEach((el) => {
+      Array.from(el.attributes).forEach((a) => addCol(`@${a.name}`));
+      const kids = Array.from(el.children);
+      if (kids.length) kids.forEach((ch) => addCol(ch.tagName));
+      else if (!el.attributes.length) addCol('value');
+    });
+    if (!cols.length) throw new Error('XML 里没有可转换的表格字段');
+    const headers = dedupeHeaders(cols, cols.length);
+    const rows = rowEls.map((el) => cols.map((key) => {
+      if (key === 'value') return coerceTextCell((el.textContent || '').trim());
+      if (key.startsWith('@')) return coerceTextCell(el.getAttribute(key.slice(1)) || '');
+      const child = Array.from(el.children).find((ch) => ch.tagName === key);
+      return coerceTextCell(child ? (child.textContent || '').trim() : '');
+    }));
+    return { name: 'Sheet1', headers, rows };
+  }
+
+  /* ---------- HTML 表格 ---------- */
+  function parseHtmlTableModel(text) {
+    const doc = new DOMParser().parseFromString(stripBom(text), 'text/html');
+    const table = doc.querySelector('table');
+    if (!table) throw new Error('HTML 中没有找到表格');
+    const trs = Array.from(table.querySelectorAll('tr')).filter((tr) => tr.closest('table') === table);
+    if (!trs.length) throw new Error('HTML 表格为空');
+    const grid = [];
+    trs.forEach((tr, ri) => {
+      if (!grid[ri]) grid[ri] = [];
+      let c = 0;
+      Array.from(tr.children).filter((el) => el.tagName === 'TD' || el.tagName === 'TH').forEach((cell) => {
+        while (grid[ri][c] !== undefined) c += 1;
+        const value = (cell.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+        const colspan = Math.min(100, Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1));
+        const rowspan = Math.min(200, Math.max(1, parseInt(cell.getAttribute('rowspan') || '1', 10) || 1));
+        for (let dy = 0; dy < rowspan; dy += 1) {
+          if (!grid[ri + dy]) grid[ri + dy] = [];
+          for (let dx = 0; dx < colspan; dx += 1) {
+            grid[ri + dy][c + dx] = (dx === 0 && dy === 0) ? value : '';
+          }
+        }
+        c += colspan;
+      });
+    });
+    const aoa = grid.filter((r) => r && r.some((v) => String(v ?? '').trim() !== ''));
+    if (!aoa.length) throw new Error('HTML 表格里没有数据');
+    const model = modelFromAoa(aoa, 'Sheet1');
+    model.rows = model.rows.map((r) => r.map(coerceTextCell));
+    return model;
+  }
+
+  function modelToHtmlTable(model, docTitle) {
+    const head = model.headers.map((h) => `<th>${esc(h)}</th>`).join('');
+    const body = model.rows.map((r) => `<tr>${model.headers.map((_, i) => `<td>${esc(cellText(r[i]))}</td>`).join('')}</tr>`).join('\n');
+    return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(docTitle)}</title>
+<style>
+  body{margin:0;padding:32px 20px;background:#f4f6f2;color:#1b2a23;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+  .wrap{max-width:1080px;margin:0 auto;background:#fff;border:1px solid #dbe4dc;border-radius:16px;padding:24px;overflow:auto}
+  h1{font-size:20px;margin:0 0 16px;letter-spacing:-.01em}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid #d9e3db;padding:9px 12px;text-align:left;vertical-align:top;white-space:pre-wrap}
+  th{background:#e9f3ed;color:#124a38;font-weight:700;position:sticky;top:0}
+  tbody tr:nth-child(even){background:#f8faf7}
+  @media(max-width:640px){body{padding:12px}.wrap{padding:14px;border-radius:12px}th,td{padding:7px 8px;font-size:12.5px}}
+</style>
+</head>
+<body><div class="wrap"><h1>${esc(docTitle)}</h1>
+<table><thead><tr>${head}</tr></thead><tbody>
+${body}
+</tbody></table></div></body>
+</html>
+`;
+  }
+
+  /* ---------- 读取数据文件 ---------- */
+  async function readDataModel(f, XLSX, yamlLib) {
+    const textOf = async () => stripBom(await f.file.text());
+    if (f.ext === 'xlsx' || f.ext === 'xls') {
+      const buffer = await f.file.arrayBuffer();
+      const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array', cellDates: true });
+      const sheets = [];
+      workbook.SheetNames.forEach((name) => {
+        const ws = workbook.Sheets[name];
+        if (!ws) return;
+        const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: false });
+        if (!aoa.length) return;
+        try {
+          const model = modelFromAoa(aoa, name);
+          sheets.push(model);
+        } catch (_) { /* 跳过空工作表 */ }
+      });
+      if (!sheets.length) throw new Error('Excel 文件里没有可用数据');
+      return { ext: f.ext, sheets, workbook };
+    }
+    if (f.ext === 'csv') {
+      const model = modelFromAoa(parseCsvText(await textOf()), 'Sheet1');
+      model.rows = model.rows.map((r) => r.map(coerceTextCell));
+      return { ext: f.ext, sheets: [model], workbook: null };
+    }
+    if (f.ext === 'json') {
+      let parsed;
+      try { parsed = JSON.parse(await textOf()); }
+      catch (err) { throw new Error('JSON 格式有误，无法解析'); }
+      return { ext: f.ext, sheets: [jsonToModel(parsed)], workbook: null };
+    }
+    if (f.ext === 'yaml') {
+      let parsed;
+      try { parsed = yamlLib.load(await textOf(), { schema: yamlLib.DEFAULT_SCHEMA }); }
+      catch (err) { throw new Error('YAML 格式有误，无法解析'); }
+      return { ext: f.ext, sheets: [jsonToModel(parsed)], workbook: null };
+    }
+    if (f.ext === 'xml') {
+      return { ext: f.ext, sheets: [parseXmlModel(await textOf())], workbook: null };
+    }
+    if (f.ext === 'html') {
+      return { ext: f.ext, sheets: [parseHtmlTableModel(await textOf())], workbook: null };
+    }
+    throw new Error('不支持的表格源格式');
+  }
+
+  async function convertDataFile(f, onProgress) {
+    const target = f.target;
+    onProgress(0.04, '正在按需加载表格组件');
+    const XLSX = await loadScriptLib('xlsx');
+    let yamlLib = null;
+    if (f.ext === 'yaml' || target === 'yaml') {
+      onProgress(0.1, '正在加载 YAML 组件');
+      yamlLib = await loadScriptLib('yaml');
+    }
+    onProgress(0.2, '正在读取表格数据');
+    const data = await readDataModel(f, XLSX, yamlLib);
+    const model = data.sheets[0];
+    const multiSheet = data.sheets.length > 1;
+    let blob, note = '', formatLabel = target === 'html' ? 'HTML 表格' : target.toUpperCase();
+    const filename = withExt(baseName(f.name), target);
+
+    if (target === 'xlsx' || target === 'xls') {
+      onProgress(0.55, `正在生成 ${target.toUpperCase()} 工作簿`);
+      let out;
+      if (data.workbook && (f.ext === 'xlsx' || f.ext === 'xls')) {
+        out = XLSX.write(data.workbook, { bookType: target, type: 'array', compression: true });
+        note = `${data.workbook.SheetNames.length} 个工作表已保留`;
+      } else {
+        const ws = XLSX.utils.aoa_to_sheet([model.headers, ...model.rows]);
+        ws['!cols'] = model.headers.map((h, i) => {
+          let maxLen = String(h).length;
+          model.rows.slice(0, 300).forEach((r) => { maxLen = Math.max(maxLen, Math.min(60, cellText(r[i]).length)); });
+          return { wch: Math.min(44, Math.max(10, maxLen + 2)) };
+        });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+        out = XLSX.write(wb, { bookType: target, type: 'array', compression: true });
+      }
+      blob = new Blob([out], { type: MIME[target] });
+    } else {
+      onProgress(0.55, `正在生成 ${formatLabel}`);
+      let text = '';
+      if (target === 'csv') text = modelToCsv(model);
+      else if (target === 'json') text = `${JSON.stringify(modelToRecords(model), null, 2)}\n`;
+      else if (target === 'yaml') {
+        if (!yamlLib) yamlLib = await loadScriptLib('yaml');
+        text = yamlLib.dump(modelToRecords(model), { noRefs: true, lineWidth: -1, quotingType: '"' });
+      } else if (target === 'xml') text = modelToXml(model);
+      else if (target === 'html') text = modelToHtmlTable(model, baseName(f.name));
+      else throw new Error('不支持的表格目标格式');
+      if (multiSheet) note = `使用首个工作表「${model.name}」，共 ${data.sheets.length} 个工作表`;
+      blob = new Blob([text], { type: MIME[target] || MIME.txt });
+    }
+    onProgress(0.94, '正在整理输出文件');
+    return {
+      group: {
+        title: f.name, kind: 'single',
+        items: [{ name: filename, blob, ext: target, formatLabel, note }]
+      }
+    };
+  }
+
+  /* =====================================================================
+     文档：Markdown ↔ HTML / TXT；HTML 文档 → Markdown / TXT
+     ===================================================================== */
+  const READER_CSS = `:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:#1e2b25;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;line-height:1.78}main{max-width:800px;margin:32px auto;padding:44px 48px;background:#fff;border:1px solid #dfe7df;border-radius:16px;box-shadow:0 18px 48px -36px rgba(23,37,30,.35)}h1,h2,h3,h4{line-height:1.35;letter-spacing:-.015em;margin:1.5em 0 .6em;color:#14261e}h1{font-size:30px;margin-top:0;padding-bottom:.35em;border-bottom:2px solid #e3ebe4}h2{font-size:22px;padding-bottom:.25em;border-bottom:1px solid #e8eee8}h3{font-size:18px}p{margin:.85em 0}a{color:#12684c;text-underline-offset:3px}strong{font-weight:720}blockquote{margin:1.1em 0;padding:8px 18px;border-left:4px solid #2b9270;background:#f3f8f4;color:#3e5549;border-radius:0 8px 8px 0}code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:#eef3ee;padding:2px 6px;border-radius:5px}pre{background:#17251e;color:#eaf3ee;padding:16px 18px;border-radius:12px;overflow:auto;line-height:1.6}pre code{background:transparent;padding:0;color:inherit;font-size:13px}table{border-collapse:collapse;width:100%;margin:1.2em 0;font-size:14px;display:block;overflow-x:auto}th,td{border:1px solid #d7e2d9;padding:8px 12px;text-align:left;vertical-align:top}th{background:#e9f3ed;color:#124a38;font-weight:700}tr:nth-child(even) td{background:#f8faf7}img{max-width:100%;height:auto;border-radius:10px}hr{border:0;border-top:1px solid #dbe5dd;margin:2em 0}ul,ol{padding-left:1.5em}li{margin:.35em 0}@media(max-width:680px){body{background:#fff}main{margin:0;padding:24px 18px;border:0;border-radius:0;box-shadow:none}h1{font-size:25px}h2{font-size:20px}}@media print{body{background:#fff}main{border:0;box-shadow:none;margin:0;padding:0;max-width:none}}`;
+
+  function readerHtml(title, inner) {
+    return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<style>${READER_CSS}</style>
+</head>
+<body>
+<main>
+${inner}
+</main>
+</body>
+</html>
+`;
+  }
+
+  function sanitizeHtmlBody(html) {
+    const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    doc.querySelectorAll('script,style,iframe,object,embed,form,input,button,textarea,select,link,meta,base,template').forEach((n) => n.remove());
+    doc.body.querySelectorAll('*').forEach((el) => {
+      Array.from(el.attributes).forEach((attr) => {
+        const name = attr.name.toLowerCase();
+        const value = attr.value.trim();
+        if (name.startsWith('on') || name === 'srcdoc' || name === 'style' || name === 'srcset') {
+          el.removeAttribute(attr.name); return;
+        }
+        if (['href', 'src', 'xlink:href', 'action', 'formaction'].includes(name)) {
+          const compact = value.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+          if (compact.startsWith('javascript:') || compact.startsWith('vbscript:') || compact.startsWith('data:text/html')) {
+            el.removeAttribute(attr.name);
+          }
+        }
+      });
+    });
+    return doc.body.innerHTML.trim();
+  }
+
+  const HTML_BLOCK_TAGS = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'MAIN', 'HEADER', 'FOOTER', 'FIGURE', 'FIGCAPTION', 'BLOCKQUOTE', 'PRE', 'TABLE', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HR', 'DL', 'DT', 'DD', 'BODY']);
+
+  function htmlToPlainText(html) {
+    const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    doc.querySelectorAll('script,style,noscript,template,head').forEach((n) => n.remove());
+
+    const normInline = (s) => String(s || '').replace(/\u00a0/g, ' ').replace(/[ \t\r\n]+/g, ' ');
+    function inline(node) {
+      if (node.nodeType === 3) return normInline(node.nodeValue);
+      if (node.nodeType !== 1) return '';
+      const tag = node.tagName;
+      if (tag === 'BR') return '\n';
+      if (tag === 'IMG') { const alt = node.getAttribute('alt'); return alt ? `[图片：${alt}]` : ''; }
+      if (tag === 'A') {
+        const txt = children(node);
+        const href = (node.getAttribute('href') || '').trim();
+        if (!href || href.startsWith('#') || txt.trim() === href) return txt;
+        return `${txt.trim()} (${href})`;
+      }
+      return children(node);
+    }
+    function children(node) {
+      let s = '';
+      for (const ch of node.childNodes) s += inline(ch);
+      return s;
+    }
+    function blockChildren(node, depth) {
+      let s = '';
+      for (const ch of node.childNodes) {
+        if (ch.nodeType === 1 && HTML_BLOCK_TAGS.has(ch.tagName)) s += block(ch, depth);
+        else s += inline(ch);
+      }
+      return s;
+    }
+    function block(node, depth = 0) {
+      if (node.nodeType === 3) return normInline(node.nodeValue);
+      if (node.nodeType !== 1) return '';
+      const tag = node.tagName;
+      if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'HEAD'].includes(tag)) return '';
+      if (tag === 'BR') return '\n';
+      if (tag === 'HR') return '\n\n────────\n\n';
+      if (tag === 'IMG') return inline(node);
+      if (tag === 'PRE') return `\n\n${node.textContent.replace(/\n+$/, '')}\n\n`;
+      if (/^H[1-6]$/.test(tag)) {
+        const t = children(node).replace(/\s+/g, ' ').trim();
+        if (!t) return '';
+        if (tag === 'H1' || tag === 'H2') return `\n\n${t}\n${'─'.repeat(Math.min(30, Math.max(6, t.length)))}\n\n`;
+        return `\n\n${t}\n\n`;
+      }
+      if (tag === 'TABLE') {
+        const rows = Array.from(node.querySelectorAll('tr')).filter((tr) => tr.closest('table') === node);
+        const lines = rows.map((tr) => Array.from(tr.children)
+          .filter((c) => c.tagName === 'TD' || c.tagName === 'TH')
+          .map((c) => children(c).replace(/\s+/g, ' ').trim()).join('\t'))
+          .filter((l) => l.trim() !== '');
+        return lines.length ? `\n\n${lines.join('\n')}\n\n` : '';
+      }
+      if (tag === 'UL' || tag === 'OL') {
+        let out = '\n', idx = 0;
+        for (const li of Array.from(node.children)) {
+          if (li.tagName !== 'LI') continue;
+          idx += 1;
+          const marker = tag === 'OL' ? `${idx}. ` : '• ';
+          const raw = blockChildren(li, depth + 1).replace(/^\n+|\n+$/g, '');
+          const lines = raw.split('\n');
+          out += `${'  '.repeat(depth)}${marker}${(lines[0] || '').trim()}\n`;
+          for (let i = 1; i < lines.length; i += 1) {
+            if (lines[i].trim()) out += `${'  '.repeat(depth + 1)}${lines[i].trim()}\n`;
+          }
+        }
+        return `${out}\n`;
+      }
+      if (tag === 'LI') return blockChildren(node, depth);
+      if (tag === 'BLOCKQUOTE') {
+        const inner = blockChildren(node, depth).trim();
+        return inner ? `\n\n${inner.split('\n').map((l) => `> ${l}`).join('\n')}\n\n` : '';
+      }
+      if (tag === 'A') return inline(node);
+      if (HTML_BLOCK_TAGS.has(tag)) {
+        const inner = blockChildren(node, depth);
+        return inner.trim() ? `\n\n${inner}\n\n` : '';
+      }
+      return inline(node);
+    }
+
+    let out = block(doc.body, 0);
+    out = out.replace(/\r/g, '')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/^\n+|\n+$/g, '');
+    return out;
+  }
+
+  function titleFromHtml(html, fallback) {
+    try {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const h1 = doc.querySelector('h1');
+      const t = (h1 && h1.textContent || doc.title || '').replace(/\s+/g, ' ').trim();
+      return t ? t.slice(0, 80) : fallback;
+    } catch (_) { return fallback; }
+  }
+
+  function textToReaderHtml(text, fallbackTitle) {
+    const clean = stripBom(text).replace(/\r\n?/g, '\n').replace(/\u0000/g, '');
+    const paras = clean.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+    const inner = paras.length
+      ? paras.map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('\n')
+      : '<p></p>';
+    const firstLine = (paras[0] ? paras[0].split('\n')[0] : fallbackTitle).slice(0, 60);
+    return readerHtml(firstLine || fallbackTitle, inner);
+  }
+
+  async function markdownToHtml(md, fallbackTitle) {
+    await loadScriptLib('marked');
+    const raw = window.marked.parse(String(md || ''), { gfm: true, breaks: false });
+    const clean = sanitizeHtmlBody(raw);
+    const title = titleFromHtml(clean, fallbackTitle);
+    return readerHtml(title, clean);
+  }
+
+  async function markdownToText(md) {
+    await loadScriptLib('marked');
+    const raw = window.marked.parse(String(md || ''), { gfm: true, breaks: false });
+    const clean = sanitizeHtmlBody(raw);
+    return htmlToPlainText(clean);
+  }
+
+  async function htmlDocToMarkdown(html) {
+    await loadScriptLib('turndown');
+    let gfm = null;
+    try { gfm = await loadScriptLib('turndownGfm'); } catch (_) { /* GFM 插件不可用时仍可转换基础内容 */ }
+    const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    doc.querySelectorAll('script,style,noscript,template,svg,canvas,iframe').forEach((n) => n.remove());
+    const td = new window.TurndownService({
+      headingStyle: 'atx', hr: '---', bulletListMarker: '-', codeBlockStyle: 'fenced',
+      emDelimiter: '*', strongDelimiter: '**', linkStyle: 'inlined'
+    });
+    if (gfm && typeof gfm.gfm === 'function') td.use(gfm.gfm);
+    let md = td.turndown(doc.body.innerHTML);
+    md = md.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return `${md}\n`;
+  }
+
+  async function convertDocFile(f, onProgress) {
+    const target = f.target;
+    const name = withExt(baseName(f.name), target);
+    let text, blob, formatLabel, note = '';
+
+    if (f.kind === 'html-table') {
+      onProgress(0.08, '正在读取 HTML 内容');
+      const html = await f.file.text();
+      onProgress(0.32, target === 'md' ? '正在按需加载 Markdown 转换组件' : '正在提取正文');
+      if (target === 'md') text = await htmlDocToMarkdown(html);
+      else text = `${htmlToPlainText(html)}\n`;
+      formatLabel = target === 'md' ? 'Markdown' : 'TXT';
+      blob = new Blob([text], { type: MIME[target] });
+      onProgress(0.94, '正在整理输出文件');
+    } else if (f.kind === 'md') {
+      onProgress(0.08, '正在读取 Markdown');
+      const md = await f.file.text();
+      if (target === 'html') {
+        onProgress(0.2, '正在按需加载 Markdown 组件');
+        text = await markdownToHtml(md, baseName(f.name));
+        formatLabel = 'HTML 文档'; note = '带响应式阅读样式';
+      } else if (target === 'txt') {
+        onProgress(0.2, '正在按需加载 Markdown 组件');
+        text = `${await markdownToText(md)}\n`;
+        formatLabel = 'TXT';
+      } else throw new Error('不支持的 Markdown 目标格式');
+      blob = new Blob([text], { type: MIME[target] });
+      onProgress(0.94, '正在整理输出文件');
+    } else if (f.kind === 'txt') {
+      onProgress(0.1, '正在读取纯文本');
+      const raw = stripBom(await f.file.text()).replace(/\r\n?/g, '\n');
+      if (target === 'md') {
+        text = raw.endsWith('\n') ? raw : `${raw}\n`;
+        formatLabel = 'Markdown'; note = '保留原始段落与换行';
+      } else if (target === 'html') {
+        text = textToReaderHtml(raw, baseName(f.name));
+        formatLabel = 'HTML 文档'; note = '带响应式阅读样式';
+      } else throw new Error('不支持的纯文本目标格式');
+      blob = new Blob([text], { type: MIME[target] });
+      onProgress(0.94, '正在整理输出文件');
+    } else if (f.kind === 'html-doc') {
+      onProgress(0.08, '正在读取 HTML 文档');
+      const html = await f.file.text();
+      if (target === 'md') {
+        onProgress(0.25, '正在按需加载 Markdown 转换组件');
+        text = await htmlDocToMarkdown(html);
+        formatLabel = 'Markdown';
+      } else if (target === 'txt') {
+        onProgress(0.25, '正在提取纯文本');
+        text = `${htmlToPlainText(html)}\n`;
+        formatLabel = 'TXT';
+      } else throw new Error('不支持的 HTML 目标格式');
+      blob = new Blob([text], { type: MIME[target] });
+      onProgress(0.94, '正在整理输出文件');
+    } else {
+      throw new Error('不支持的文档源格式');
+    }
+
+    return {
+      group: {
+        title: f.name, kind: 'single',
+        items: [{ name, blob, ext: target, formatLabel, note }]
+      }
+    };
+  }
+
+  /* =====================================================================
+     视频与音频
+     - TS → MP4：mux.js 无损快速重封装；编码不兼容时才用 ffmpeg.wasm 回退转码
+     - 其他媒体：单线程 ffmpeg.wasm（0.12.6 core），不依赖 SharedArrayBuffer / COOP / COEP
+     ===================================================================== */
+  function getMediaDuration(file) {
+    return new Promise((resolve) => {
+      let done = false;
+      const v = document.createElement('video');
+      const url = URL.createObjectURL(file);
+      const finish = (value) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        v.onloadedmetadata = null; v.onerror = null;
+        try { v.removeAttribute('src'); v.load(); } catch (_) {}
+        URL.revokeObjectURL(url);
+        resolve(value);
+      };
+      const timer = setTimeout(() => finish(0), 4500);
+      v.preload = 'metadata';
+      v.muted = true;
+      v.onloadedmetadata = () => finish(Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0);
+      v.onerror = () => finish(0);
+      v.src = url;
+    });
+  }
+
+  function probeVideoBlob(blob, timeout = 7000) {
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const v = document.createElement('video');
+      const url = URL.createObjectURL(blob);
+      const timer = setTimeout(() => finish(false), timeout);
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        const meta = ok ? { duration: v.duration, width: v.videoWidth, height: v.videoHeight } : null;
+        v.onloadedmetadata = null; v.onerror = null;
+        try { v.removeAttribute('src'); v.load(); } catch (_) {}
+        URL.revokeObjectURL(url);
+        if (ok) resolve(meta);
+        else reject(new Error('媒体文件无法播放'));
+      }
+      v.preload = 'metadata';
+      v.muted = true;
+      v.onloadedmetadata = () => finish(true);
+      v.onerror = () => finish(false);
+      v.src = url;
+    });
+  }
+
+  /* mux.js 输出的是 fragmented MP4，头部 duration 为 0xFFFFFFFF；写回真实时长，避免播放器显示异常 */
+  function patchFmp4Duration(bytes, seconds) {
+    if (!(seconds > 0) || !Number.isFinite(seconds)) return bytes;
+    const out = new Uint8Array(bytes);
+    const dv = new DataView(out.buffer);
+    const u32 = (o) => dv.getUint32(o);
+    const typeAt = (o) => String.fromCharCode(out[o + 4], out[o + 5], out[o + 6], out[o + 7]);
+    let movieTimescale = 90000;
+    const writeDur = (off, timescale) => {
+      const ts = timescale > 0 ? timescale : 90000;
+      const val = Math.min(0xFFFFFFFE, Math.max(1, Math.round(seconds * ts)));
+      dv.setUint32(off, val);
+    };
+    function walk(start, end) {
+      let off = start;
+      while (off + 8 <= end) {
+        let size = u32(off);
+        const type = typeAt(off);
+        let head = 8;
+        if (size === 1) {
+          if (off + 16 > end) break;
+          size = Number(dv.getBigUint64(off + 8));
+          head = 16;
+        } else if (size === 0) {
+          size = end - off;
+        }
+        if (size < head || off + size > end) break;
+        if (type === 'mvhd' || type === 'mdhd') {
+          const ver = out[off + head];
+          const ts = ver === 1 ? u32(off + head + 20) : u32(off + head + 12);
+          const durOff = ver === 1 ? off + head + 24 : off + head + 16;
+          if (type === 'mvhd') movieTimescale = ts || 90000;
+          writeDur(durOff, ts || movieTimescale);
+        } else if (type === 'tkhd') {
+          const ver = out[off + head];
+          const durOff = ver === 1 ? off + head + 28 : off + head + 20;
+          writeDur(durOff, movieTimescale);
+        }
+        if (type === 'moov' || type === 'trak' || type === 'mdia') walk(off + head, off + size);
+        off += size;
+      }
+    }
+    walk(0, out.length);
+    return out;
+  }
+
+  async function transmuxTs(f, onProgress) {
+    const bytes = new Uint8Array(await f.file.arrayBuffer());
+    if (bytes.length < 188) throw new Error('TS 文件过短');
+    const mux = await loadScriptLib('mux');
+    const chunks = [];
+    let sawData = false;
+    const transmuxer = new mux.mp4.Transmuxer({ keepOriginalTimestamps: false, remux: true });
+    transmuxer.on('data', (segment) => {
+      if (segment.initSegment && segment.initSegment.length) chunks.push(segment.initSegment);
+      if (segment.data && segment.data.length) { chunks.push(segment.data); sawData = true; }
+    });
+    const CHUNK = 188 * 4096; // 对齐 MPEG-TS 188 字节包
+    for (let off = 0; off < bytes.length; off += CHUNK) {
+      transmuxer.push(bytes.subarray(off, Math.min(bytes.length, off + CHUNK)));
+      onProgress(0.3 + 0.42 * Math.min(1, (off + CHUNK) / bytes.length), '正在无损重封装为 MP4（不重新编码）');
+      await tick();
+    }
+    transmuxer.flush();
+    if (!sawData) throw new Error('未识别到可封装的 H.264 / AAC 流');
+    const total = chunks.reduce((sum, c) => sum + c.length, 0);
+    if (total < 512) throw new Error('封装结果为空');
+    const joined = new Uint8Array(total);
+    let cursor = 0;
+    chunks.forEach((c) => { joined.set(c, cursor); cursor += c.length; });
+
+    onProgress(0.78, '正在校验 MP4 并写入时长信息');
+    const probe = await probeVideoBlob(new Blob([joined], { type: 'video/mp4' }), 7000);
+    if (!(probe.duration > 0) || !(probe.width > 0)) throw new Error('封装结果无法通过播放校验');
+    const fixed = patchFmp4Duration(joined, probe.duration);
+    return {
+      blob: new Blob([fixed], { type: 'video/mp4' }),
+      meta: probe
+    };
+  }
+
+  function translateFfmpegError(err, logs) {
+    const raw = `${err && (err.message || err) || ''}\n${(logs || []).join('\n')}`;
+    const msg = String(err && (err.message || err) || '');
+    if (/no stream|does not contain any stream|matches no streams|Output file .* does not contain any stream/i.test(raw)) {
+      return new Error('没有找到可提取的音轨或画面');
+    }
+    if (/invalid data|moov atom not found|could not find codec|decoding error|could not find codec parameters/i.test(raw)) {
+      return new Error('无法解码该媒体文件，文件可能已损坏');
+    }
+    if (/out of bounds|out of memory|memory|alloc|bad_alloc/i.test(msg)) {
+      return new Error('浏览器内存不足，请尝试较小或较短的媒体文件');
+    }
+    if (/unknown encoder|encoder .* not found|not currently supported/i.test(raw)) {
+      return new Error('当前转换组件不支持该媒体编码');
+    }
+    return new Error('音视频处理失败，请确认文件完整且未加密');
+  }
+
+  /* 在一个 ffmpeg 实例上依次尝试参数方案；成功读取输出即返回 */
+  async function runFfmpegVariants(f, outExt, variants, onProgress, opts = {}) {
+    onProgress(0.03, opts.loadLabel || '正在按需加载音视频组件（首次约 32 MB）');
+    let ff;
+    try {
+      ff = await loadFFmpeg();
+    } catch (err) {
+      throw err;
+    }
+    onProgress(0.25, '正在准备媒体数据');
+    const inputName = `input.${f.ext || 'bin'}`;
+    const outputName = `output.${outExt}`;
+    try {
+      await ff.deleteFile(inputName).catch(() => {});
+      await ff.deleteFile(outputName).catch(() => {});
+      const bytes = new Uint8Array(await f.file.arrayBuffer());
+      await ff.writeFile(inputName, bytes);
+    } catch (err) {
+      throw new Error('准备媒体数据失败，文件可能过大或浏览器内存不足');
+    }
+
+    const duration = await getMediaDuration(f.file);
+    let lastErr = null, lastLogs = [];
+    const execLabel = opts.execLabel || '正在处理音频与视频';
+
+    try {
+      for (let vi = 0; vi < variants.length; vi += 1) {
+        await ff.deleteFile(outputName).catch(() => {});
+        const logs = [];
+        let ratio = 0;
+        let expectedDuration = duration;
+        let started = Date.now();
+        const setRatio = (r) => {
+          const v = clamp01(r);
+          if (v > ratio) {
+            ratio = v;
+            onProgress(0.32 + ratio * 0.62, execLabel);
+          }
+        };
+        const onProg = (data) => {
+          const p = Number(data && data.progress);
+          if (Number.isFinite(p) && p >= 0) setRatio(Math.min(0.99, p));
+        };
+        const onLog = (data) => {
+          const message = String(data && data.message || '');
+          if (logs.length > 36) logs.shift();
+          logs.push(message);
+          if (!(expectedDuration > 0)) {
+            const dm = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(message);
+            if (dm) expectedDuration = (+dm[1]) * 3600 + (+dm[2]) * 60 + (+dm[3]);
+          }
+          if (expectedDuration > 0) {
+            const m = /time=(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(message);
+            if (m) {
+              const t = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+              if (t > 0) setRatio(Math.min(0.98, t / expectedDuration));
+            }
+          }
+        };
+        ff.on('progress', onProg);
+        ff.on('log', onLog);
+        const timer = setInterval(() => {
+          if (ratio < 0.9) {
+            const creep = Math.min(0.9, ratio + Math.max(0.004, (Date.now() - started) / 100000));
+            if (creep > ratio) { ratio = creep; onProgress(0.32 + ratio * 0.62, execLabel); }
+          }
+        }, 500);
+        try {
+          const args = typeof variants[vi] === 'function' ? variants[vi](inputName, outputName) : variants[vi];
+          await ff.exec(args);
+          let data = null;
+          try { data = await ff.readFile(outputName); } catch (_) { data = null; }
+          if (data && data.length > 0) {
+            onProgress(0.96, '正在整理输出文件');
+            return { blob: new Blob([data], { type: MIME[outExt] || MIME.binary }), variantIndex: vi };
+          }
+          lastErr = new Error('没有生成输出文件');
+          lastLogs = logs.slice();
+        } catch (err) {
+          lastErr = err;
+          lastLogs = logs.slice();
+        } finally {
+          clearInterval(timer);
+          ff.off('progress', onProg);
+          ff.off('log', onLog);
+        }
+      }
+      throw translateFfmpegError(lastErr, lastLogs);
+    } finally {
+      await ff.deleteFile(inputName).catch(() => {});
+      await ff.deleteFile(outputName).catch(() => {});
+    }
+  }
+
+  function h264Mp4Args(inp, out) {
+    return [
+      '-i', inp, '-map', '0:v:0?', '-map', '0:a:0?',
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '24', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out
+    ];
+  }
+
+  async function convertTsToMp4(f, onProgress) {
+    onProgress(0.07, '正在读取 TS 数据');
+    if (!f.hevc) {
+      try {
+        const res = await transmuxTs(f, onProgress);
+        onProgress(0.97, 'MP4 封装完成');
+        return {
+          group: {
+            title: f.name, kind: 'single',
+            items: [{ name: withExt(baseName(f.name), 'mp4'), blob: res.blob, ext: 'mp4', formatLabel: 'MP4', note: '无损重封装 · 未重新编码' }]
+          }
+        };
+      } catch (err) {
+        if (err && err.code === 'LIB_LOAD_FAILED') throw err;
+        onProgress(0.3, '无损封装不可用，正在切换兼容转码');
+      }
+    } else {
+      onProgress(0.3, '检测到 HEVC (H.265) 视频，正在转码为 H.264 / AAC');
+    }
+
+    const res = await runFfmpegVariants(f, 'mp4', [h264Mp4Args],
+      (r, text) => onProgress(0.32 + 0.65 * clamp01(r), text), { execLabel: '正在兼容转码为 H.264 / AAC' });
+    return {
+      group: {
+        title: f.name, kind: 'single',
+        items: [{ name: withExt(baseName(f.name), 'mp4'), blob: res.blob, ext: 'mp4', formatLabel: 'MP4', note: '兼容转码 · H.264 / AAC' }]
+      }
+    };
+  }
+
+  function audioArgs(target) {
+    if (target === 'wav') {
+      return (inp, out) => ['-i', inp, '-vn', '-map', '0:a:0?', '-acodec', 'pcm_s16le', '-ar', '44100', '-ac', '2', out];
+    }
+    return (inp, out) => ['-i', inp, '-vn', '-map', '0:a:0?', '-acodec', 'libmp3lame', '-b:a', '192k', out];
+  }
+
+  async function convertMediaFile(f, onProgress) {
+    const target = f.target;
+    if (f.kind === 'video-ts' && target === 'mp4') return convertTsToMp4(f, onProgress);
+
+    if (target === 'mp4' && (f.kind === 'video' || f.kind === 'video-ts')) {
+      const res = await runFfmpegVariants(f, 'mp4', [h264Mp4Args], onProgress, {
+        execLabel: '正在转码为兼容 MP4（H.264 / AAC）'
+      });
+      const outName = f.ext === 'mp4' ? `${baseName(f.name)}_h264.mp4` : withExt(baseName(f.name), 'mp4');
+      return {
+        group: {
+          title: f.name, kind: 'single',
+          items: [{
+            name: outName, blob: res.blob, ext: 'mp4', formatLabel: 'MP4',
+            note: '兼容转码 · H.264 / AAC'
+          }]
+        }
+      };
+    }
+
+    if (target === 'wav' || target === 'mp3') {
+      const res = await runFfmpegVariants(f, target, [audioArgs(target)], onProgress, {
+        execLabel: `正在提取并转为 ${target.toUpperCase()}`
+      });
+      return {
+        group: {
+          title: f.name, kind: 'single',
+          items: [{
+            name: withExt(baseName(f.name), target), blob: res.blob, ext: target, formatLabel: target.toUpperCase(),
+            note: target === 'wav' ? 'PCM 16-bit · 44.1 kHz · 立体声' : '192 kbps'
+          }]
+        }
+      };
+    }
+
+    if (target === 'png' || target === 'jpg') {
+      const variants = target === 'jpg'
+        ? [
+            (inp, out) => ['-ss', '1', '-i', inp, '-frames:v', '1', '-q:v', '2', out],
+            (inp, out) => ['-i', inp, '-frames:v', '1', '-q:v', '2', out]
+          ]
+        : [
+            (inp, out) => ['-ss', '1', '-i', inp, '-frames:v', '1', '-compression_level', '6', out],
+            (inp, out) => ['-i', inp, '-frames:v', '1', '-compression_level', '6', out]
+          ];
+      const res = await runFfmpegVariants(f, target, variants, onProgress, { execLabel: '正在截取视频画面' });
+      return {
+        group: {
+          title: f.name, kind: 'single',
+          items: [{
+            name: withExt(baseName(f.name), target), blob: res.blob, ext: target, formatLabel: target.toUpperCase(),
+            note: res.variantIndex === 0 ? '第 1 秒画面' : '首帧画面（视频不足 1 秒或无法定位）'
+          }]
+        }
+      };
+    }
+
+    throw new Error('不支持的音视频目标格式');
+  }
+
+  /* =====================================================================
+     PDF 合并与 ZIP 打包 / 解压
+     ===================================================================== */
+  async function mergePdfsJob(pdfFiles, onProgress) {
+    onProgress(0.04, '正在按需加载 PDF 合并组件');
+    await loadScriptLib('pdflib');
+    const { PDFDocument } = window.PDFLib;
+    const out = await PDFDocument.create();
+    const total = pdfFiles.length;
+    for (let i = 0; i < total; i += 1) {
+      const pf = pdfFiles[i];
+      onProgress(0.10 + 0.68 * (i / total), `正在读取 PDF ${i + 1} / ${total}`);
+      let doc;
+      try {
+        const bytes = await pf.file.arrayBuffer();
+        doc = await PDFDocument.load(bytes, { updateMetadata: false });
+      } catch (err) {
+        const msg = String(err && (err.message || err) || '');
+        if (/encrypt|password/i.test(msg)) throw new Error(`「${pf.name}」已加密，请先解除密码后再合并`);
+        throw new Error(`无法读取「${pf.name}」，PDF 可能已损坏`);
+      }
+      try {
+        const pages = await out.copyPages(doc, doc.getPageIndices());
+        pages.forEach((page) => out.addPage(page));
+      } catch (err) {
+        const msg = String(err && (err.message || err) || '');
+        if (/encrypt|password/i.test(msg)) throw new Error(`「${pf.name}」已加密，请先解除密码后再合并`);
+        throw new Error(`「${pf.name}」的页面无法复制，PDF 可能已损坏`);
+      }
+      onProgress(0.10 + 0.72 * ((i + 1) / total), `已合并 ${i + 1} / ${total} 个 PDF`);
+      await tick();
+    }
+    const pagesCount = out.getPageCount();
+    try {
+      out.setTitle('合并文档');
+      out.setCreator('格式工坊');
+      out.setProducer('格式工坊 · pdf-lib');
+    } catch (_) { /* 元数据失败不影响合并 */ }
+    onProgress(0.9, '正在写入合并后的 PDF');
+    const bytes = await out.save({ useObjectStreams: false });
+    onProgress(0.97, '合并 PDF 已生成');
+    return {
+      title: `合并 PDF（${total} 个文件）`,
+      kind: 'single',
+      items: [{
+        name: '合并文档.pdf', blob: new Blob([bytes], { type: 'application/pdf' }), ext: 'pdf', formatLabel: 'PDF',
+        note: `按列表顺序合并 · 共 ${pagesCount} 页`
+      }]
+    };
+  }
+
+  async function packEntriesZip(entries, onProgress, label = '正在压缩') {
+    onProgress(0.03, '正在按需加载 ZIP 组件');
+    const JSZipLib = await loadScriptLib('jszip');
+    const zip = new JSZipLib();
+    const used = new Set();
+    const storeExts = ['jpg', 'jpeg', 'png', 'webp', 'mp3', 'mp4', 'm4a', 'ogg', 'aac', 'zip', 'pdf', 'xlsx', 'xls'];
+    entries.forEach((entry) => {
+      const nm = uniqueName(entry.name || '文件', used);
+      zip.file(nm, entry.blob || entry.file, { compression: storeExts.includes(extOf(nm)) ? 'STORE' : 'DEFLATE' });
+    });
+    onProgress(0.1, `${label} ${entries.length} 个文件`);
+    const blob = await zip.generateAsync(
+      { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 }, streamFiles: false },
+      (meta) => onProgress(0.1 + 0.86 * clamp01((meta.percent || 0) / 100), `${label} ${entries.length} 个文件`)
+    );
+    onProgress(0.98, 'ZIP 已生成');
+    return blob;
+  }
+
+  async function packCurrentFilesJob(onProgress) {
+    const entries = state.files.map((f) => ({ name: f.name, blob: f.file }));
+    const blob = await packEntriesZip(entries, onProgress, '正在打包');
+    return {
+      title: `文件打包（${entries.length} 个文件）`,
+      kind: 'single',
+      items: [{ name: '格式工坊-文件打包.zip', blob, ext: 'zip', formatLabel: 'ZIP', note: 'DEFLATE 压缩 · 已压缩格式直接存储' }]
+    };
+  }
+
+  async function unzipJob(f, onProgress) {
+    onProgress(0.03, '正在按需加载 ZIP 组件');
+    const JSZipLib = await loadScriptLib('jszip');
+    onProgress(0.08, '正在读取 ZIP 目录');
+    let zip;
+    try {
+      zip = await JSZipLib.loadAsync(f.file, {}, (meta) => {
+        onProgress(0.08 + 0.32 * clamp01((meta.percent || 0) / 100), '正在读取 ZIP 目录');
+      });
+    } catch (err) {
+      const msg = String(err && (err.message || err) || '');
+      if (/encrypt|password/i.test(msg)) throw new Error('该 ZIP 已加密，暂不支持解密');
+      throw new Error('ZIP 文件损坏或格式不正确');
+    }
+    const all = Object.values(zip.files || {});
+    const entries = all.filter((e) => !e.dir
+      && !String(e.name).startsWith('__MACOSX/')
+      && !/(^|\/)(\.DS_Store|Thumbs\.db)$/i.test(String(e.name)));
+    if (!entries.length) throw new Error('ZIP 内没有可下载的文件');
+    if (entries.length > 400) throw new Error('ZIP 内文件超过 400 个，建议分批解压以保护手机内存');
+    let estimate = 0;
+    for (const e of entries) {
+      const size = e && e._data && Number(e._data.uncompressedSize);
+      if (Number.isFinite(size) && size > 0) estimate += size;
+    }
+    if (estimate > 600 * 1024 * 1024) throw new Error('ZIP 解压后超过 600 MB，浏览器内存可能不足');
+
+    const used = new Set();
+    const items = [];
+    let totalSize = 0;
+    for (let i = 0; i < entries.length; i += 1) {
+      const entry = entries[i];
+      onProgress(0.42 + 0.5 * (i / entries.length), `正在解压 ${i + 1} / ${entries.length}`);
+      let u8;
+      try {
+        u8 = await entry.async('uint8array');
+      } catch (err) {
+        const msg = String(err && (err.message || err) || '');
+        if (/encrypt|password/i.test(msg)) throw new Error(`「${entry.name}」已加密，暂不支持解密`);
+        throw new Error(`解压「${entry.name}」失败，ZIP 可能已损坏`);
+      }
+      totalSize += u8.length;
+      if (totalSize > 600 * 1024 * 1024) throw new Error('解压后的文件超过 600 MB，已停止以保护浏览器内存');
+      const cleanPath = String(entry.name || '').replace(/\\/g, '/').replace(/^\/+/, '')
+        .split('/').filter((part) => part && part !== '.' && part !== '..').join('/') || '文件';
+      let leaf = (cleanPath.split('/').pop() || '文件').replace(/[\u0000-\u001f<>:"|?*]/g, '_').slice(0, 180) || '文件';
+      const name = uniqueName(leaf, used);
+      const ext = extOf(name);
+      const mime = MIME[ext] || MIME.binary;
+      items.push({
+        name, blob: new Blob([u8], { type: mime }), ext: ext || 'bin',
+        formatLabel: ext ? formatLabel(ext) : '文件', path: cleanPath, note: ''
+      });
+      if (i % 4 === 3) await tick();
+    }
+    onProgress(0.96, '正在整理解压结果');
+    return { title: `${f.name} 解压结果`, kind: 'unzip', items };
+  }
+
+  /* ---------------------------------------------------------------------
+     7Z / RAR / TAR / GZ / BZ2 / XZ 解压：7z-wasm（单线程 WASM，无需 SharedArrayBuffer）
+     --------------------------------------------------------------------- */
+  const ARCHIVE_LIMITS = { files: 400, bytes: 600 * 1024 * 1024, input: 200 * 1024 * 1024 };
+  let sevenZipPromise = null;
+  let sevenZipSeq = 0;
+  let sevenZipLogs = [];
+
+  async function loadSevenZip() {
+    if (sevenZipPromise) return sevenZipPromise;
+    sevenZipPromise = (async () => {
+      try {
+        const factory = await loadScriptLib('sevenzip');
+        const mod = await withTimeout(Promise.resolve().then(() => factory({
+          stdin: () => null,
+          print: (s) => { if (sevenZipLogs.length < 160) sevenZipLogs.push(String(s)); },
+          printErr: (s) => { if (sevenZipLogs.length < 160) sevenZipLogs.push(String(s)); }
+        })), 45000, 'timeout');
+        // 7-Zip 解压 TAR 时会把文件模式设为 000，导致无法读取子目录；忽略零权限设置
+        try {
+          const origChmod = mod.FS.chmod;
+          mod.FS.chmod = function (path, mode, dontFollow) {
+            if (!mode) return;
+            return origChmod.call(mod.FS, path, mode, dontFollow);
+          };
+        } catch (_) { /* ignore */ }
+        return mod;
+      } catch (err) {
+        if (err && err.code === 'LIB_LOAD_FAILED') throw err;
+        throw Object.assign(new Error('解压组件加载失败，请检查网络后重试'), { code: 'LIB_LOAD_FAILED' });
+      }
+    })();
+    sevenZipPromise.catch(() => { sevenZipPromise = null; });
+    return sevenZipPromise;
+  }
+
+  function rmFsTree(FS, path) {
+    let names = [];
+    try { names = FS.readdir(path); } catch (_) { return; }
+    for (const nm of names) {
+      if (nm === '.' || nm === '..') continue;
+      const full = `${path}/${nm}`;
+      try {
+        const st = FS.lstat ? FS.lstat(full) : FS.stat(full);
+        if (FS.isDir(st.mode)) rmFsTree(FS, full);
+        else FS.unlink(full);
+      } catch (_) { /* ignore */ }
+    }
+    try { FS.rmdir(path); } catch (_) { /* ignore */ }
+  }
+
+  function collectFsFiles(FS, root, base = '', out = []) {
+    let names = [];
+    try { names = FS.readdir(root); } catch (_) { return out; }
+    for (const nm of names) {
+      if (nm === '.' || nm === '..') continue;
+      const full = `${root}/${nm}`;
+      const rel = base ? `${base}/${nm}` : nm;
+      let st;
+      try { st = FS.lstat ? FS.lstat(full) : FS.stat(full); } catch (_) { continue; }
+      if (FS.isLink && FS.isLink(st.mode)) continue;
+      if (FS.isDir(st.mode)) collectFsFiles(FS, full, rel, out);
+      else out.push({ rel, full });
+    }
+    return out;
+  }
+
+  function archiveLogFailed(logsText) {
+    return /Wrong password|Can not open encrypted|encrypted archive|Enter password|Can't open as archive|Is not archive|Unsupported Method|Data Error|CRC Failed|Headers Error|Unexpected end of archive|ERROR:|FATAL|Sub items Errors:\s*[1-9]/i.test(logsText);
+  }
+
+  function archiveLogError(logsText) {
+    if (/Wrong password|Can not open encrypted|encrypted archive|Enter password/i.test(logsText)) return new Error('该压缩包已加密，暂不支持解密');
+    if (/Unsupported Method|not supported/i.test(logsText)) return new Error('压缩包使用了不受支持的压缩算法');
+    return new Error('压缩包损坏或已加密，无法解压');
+  }
+
+  async function extractArchiveJob(f, onProgress) {
+    if ((f.size || 0) > ARCHIVE_LIMITS.input) {
+      throw new Error('该压缩包超过 200 MB，建议先解压后再逐个上传');
+    }
+    onProgress(0.03, '正在按需加载解压组件（7-Zip WASM，约 1.7 MB）');
+    const sz = await loadSevenZip();
+    const FS = sz.FS;
+    onProgress(0.12, '正在读取压缩包');
+    const jobRoot = `/job-${Date.now()}-${++sevenZipSeq}`;
+    const inDir = `${jobRoot}/in`;
+    const outDir = `${jobRoot}/out`;
+    FS.mkdir(jobRoot);
+    FS.mkdir(inDir);
+    FS.mkdir(outDir);
+    try {
+      const safeName = String(f.name || 'archive').replace(/[\/\\\0]/g, '_').replace(/^\.+/, '') || 'archive';
+      const arcPath = `${inDir}/${safeName}`;
+      const bytes = new Uint8Array(await f.file.arrayBuffer());
+      FS.writeFile(arcPath, bytes);
+      onProgress(0.24, '正在解压，文件较大时请稍候…');
+      await new Promise((resolve) => setTimeout(resolve, 30));
+
+      sevenZipLogs = [];
+      let thrown = null;
+      try { sz.callMain(['x', arcPath, `-o${outDir}`, '-y']); } catch (err) { thrown = err; }
+      let logsText = sevenZipLogs.join('\n');
+      if ((thrown && thrown.status !== 0) || archiveLogFailed(logsText)) throw archiveLogError(logsText);
+      let files = collectFsFiles(FS, outDir);
+      if (!files.length) throw new Error('压缩包内没有可下载的文件');
+
+      // TAR.GZ / TGZ / TAR.BZ2 / TAR.XZ：第一层先得到 .tar，再自动解包一层
+      if (files.length === 1 && extOf(files[0].rel) === 'tar' && f.ext !== 'tar') {
+        onProgress(0.58, '正在解开内层 TAR 归档');
+        await tick();
+        const out2 = `${jobRoot}/out2`;
+        FS.mkdir(out2);
+        sevenZipLogs = [];
+        thrown = null;
+        try { sz.callMain(['x', files[0].full, `-o${out2}`, '-y']); } catch (err) { thrown = err; }
+        logsText = sevenZipLogs.join('\n');
+        const inner = collectFsFiles(FS, out2);
+        if (inner.length) files = inner;
+        else if ((thrown && thrown.status !== 0) || archiveLogFailed(logsText)) throw archiveLogError(logsText);
+        else throw new Error('压缩包内没有可下载的文件');
+      }
+
+      const entries = files
+        .map((it) => ({
+          full: it.full,
+          path: it.rel.replace(/\\/g, '/').replace(/^\/+/, '').split('/').filter((p) => p && p !== '.' && p !== '..').join('/')
+        }))
+        .filter((it) => it.path && !it.path.startsWith('__MACOSX/') && !/(^|\/)(\.DS_Store|Thumbs\.db)$/i.test(it.path));
+      if (!entries.length) throw new Error('压缩包内没有可下载的文件');
+      if (entries.length > ARCHIVE_LIMITS.files) {
+        throw new Error(`压缩包内文件超过 ${ARCHIVE_LIMITS.files} 个，建议分批解压以保护手机内存`);
+      }
+
+      const used = new Set();
+      const items = [];
+      let totalSize = 0;
+      for (let i = 0; i < entries.length; i += 1) {
+        const entry = entries[i];
+        onProgress(0.68 + 0.26 * (i / entries.length), `正在整理解压文件 ${i + 1} / ${entries.length}`);
+        let u8;
+        try { u8 = FS.readFile(entry.full); } catch (_) { throw new Error(`读取「${entry.path}」失败`); }
+        totalSize += u8.length;
+        if (totalSize > ARCHIVE_LIMITS.bytes) throw new Error('解压后的文件超过 600 MB，已停止以保护浏览器内存');
+        const leafRaw = (entry.path.split('/').pop() || '文件').replace(/[\u0000-\u001f<>:"|?*\\]/g, '_').slice(0, 180) || '文件';
+        const name = uniqueName(leafRaw, used);
+        const ext = extOf(name);
+        items.push({
+          name, blob: new Blob([u8], { type: MIME[ext] || MIME.binary }), ext: ext || 'bin',
+          formatLabel: ext ? formatLabel(ext) : '文件', path: entry.path, note: ''
+        });
+        if (i % 4 === 3) await tick();
+      }
+      onProgress(0.96, '正在整理解压结果');
+      return { title: `${f.name} 解压结果`, kind: 'unzip', items };
+    } finally {
+      rmFsTree(FS, jobRoot);
+    }
+  }
+
+  async function buildResultsZipBlob(onProgress) {
+    const entries = [];
+    state.results.forEach((group) => group.items.forEach((it) => entries.push({ name: it.name, blob: it.blob })));
+    return packEntriesZip(entries, onProgress, '正在打包全部结果');
+  }
+
+  /* =====================================================================
+     执行、批量操作与事件绑定
+     ===================================================================== */
+  function friendlyError(err) {
+    let msg = String(err && (err.message || err) || '').trim();
+    if (err && ['LIB_LOAD_FAILED', 'FFMPEG_LOAD_FAILED', 'WEBP_LOAD_FAILED'].includes(err.code)) return msg || '转换组件加载失败，请检查网络后重试';
+    if (!msg) return '转换失败，请重试';
+    if (/^(TypeError|ReferenceError|RangeError|SyntaxError|DataCloneError|NotReadableError|QuotaExceededError|DOMException|InvalidStateError|SecurityError)/.test(msg)
+      || /^(Cannot read|Cannot set|undefined is not|Failed to fetch|NetworkError|Load failed)/i.test(msg)
+      || msg.length > 180) {
+      return '处理失败，请确认文件完整且未加密后重试';
+    }
+    return msg;
+  }
+
+  async function convertFileDispatcher(f, onProgress) {
+    switch (f.kind) {
+      case 'image':
+        return convertImageFile(f, onProgress);
+      case 'data':
+      case 'html-table':
+        if (f.target === 'md' || f.target === 'txt') return convertDocFile(f, onProgress);
+        return convertDataFile(f, onProgress);
+      case 'md':
+      case 'txt':
+      case 'html-doc':
+        return convertDocFile(f, onProgress);
+      case 'video-ts':
+      case 'video':
+      case 'audio':
+        return convertMediaFile(f, onProgress);
+      case 'zip':
+        return { group: await unzipJob(f, onProgress) };
+      case 'archive':
+        return { group: await extractArchiveJob(f, onProgress) };
+      default:
+        throw new Error('此文件没有可用的转换目标');
+    }
+  }
+
+  async function runConversions() {
+    if (state.busy) return;
+    const jobs = state.files.filter((f) => f.targets.length > 0 && f.target);
+    if (!jobs.length) {
+      toast('列表里没有可转换的文件：请添加文件并选择目标格式');
+      return;
+    }
+
+    state.busy = true;
+    setBusy(true);
+    jobs.forEach((f) => {
+      f.status = 'idle'; f.error = ''; f.doneNote = ''; f.progress = 0; f.stage = '';
+      updateCard(f);
+    });
+
+    let ok = 0, fail = 0;
+    for (let i = 0; i < jobs.length; i += 1) {
+      const f = jobs[i];
+      f.status = 'working'; f.progress = 0; f.stage = '准备中…'; f.error = ''; f.doneNote = '';
+      updateCard(f);
+      const overallTitle = `正在转换 ${i + 1} / ${jobs.length}`;
+      els.gpTitle.textContent = overallTitle;
+      updateProgressDom(i / jobs.length, `正在准备：${f.name}`);
+
+      const report = (ratio, stage) => {
+        f.progress = Math.max(f.progress || 0, clamp01(ratio));
+        if (stage) f.stage = stage;
+        updateCardProgressFast(f);
+        const overall = (i + clamp01(f.progress)) / jobs.length;
+        els.gpTitle.textContent = overallTitle;
+        updateProgressDom(overall, `${f.name} · ${f.stage || '处理中'}`);
+      };
+
+      try {
+        const out = await convertFileDispatcher(f, report);
+        if (!out || !out.group || !Array.isArray(out.group.items) || !out.group.items.length) {
+          throw new Error('没有生成有效的输出文件');
+        }
+        f.status = 'done'; f.progress = 1; f.error = '';
+        f.doneNote = out.group.items.length > 1
+          ? `已解压出 ${out.group.items.length} 个文件，可在下方逐个下载`
+          : `已生成 ${out.group.items[0].name}，可在下方下载`;
+        addResultGroup(out.group);
+        ok += 1;
+        updateCard(f);
+        updateProgressDom((i + 1) / jobs.length, `已完成：${f.name}`);
+      } catch (err) {
+        f.status = 'error'; f.error = friendlyError(err); f.doneNote = '';
+        updateCard(f);
+        fail += 1;
+        updateProgressDom((i + 1) / jobs.length, `「${f.name}」转换失败`);
+      }
+      await tick();
+    }
+
+    state.busy = false;
+    renderFileList();
+    setBusy(false);
+    syncEmptyState();
+    updateActionBar();
+    await new Promise((resolve) => setTimeout(resolve, 280));
+    hideGlobalProgress();
+    if (fail) toast(`已完成 ${ok} 个，${fail} 个失败；失败原因见文件卡片`, 'info', 4200);
+    else toast(`转换完成，共生成 ${ok} 项结果`, 'success', 3200);
+    if (ok) scrollToResults();
+  }
+
+  async function runBatchJob(startTitle, jobFn, successText) {
+    if (state.busy) return;
+    state.busy = true;
+    setBusy(true);
+    showGlobalProgress(startTitle, '准备中…', 0);
+    try {
+      const progress = (ratio, detail) => updateProgressDom(ratio, detail || '');
+      const group = await jobFn(progress);
+      if (!group || !group.items || !group.items.length) throw new Error('没有生成有效的输出文件');
+      addResultGroup(group);
+      updateProgressDom(1, '已完成');
+      await new Promise((resolve) => setTimeout(resolve, 220));
+      hideGlobalProgress();
+      toast(successText || '处理完成，结果已生成', 'success', 3400);
+      scrollToResults();
+    } catch (err) {
+      hideGlobalProgress();
+      toast(friendlyError(err), 'error', 5200);
+    } finally {
+      state.busy = false;
+      renderFileList();
+      setBusy(false);
+      syncEmptyState();
+      updateActionBar();
+    }
+  }
+
+  function runShortcut(action) {
+    if (state.busy) return;
+    if (action === 'zip') {
+      const count = state.files.length;
+      if (!count) return;
+      runBatchJob('正在打包为 ZIP', (progress) => packCurrentFilesJob(progress), `已把 ${count} 个文件打包为 ZIP，可在下方下载`);
+      return;
+    }
+    if (action === 'images-pdf') {
+      const images = state.files.filter((f) => f.kind === 'image');
+      if (images.length < 2) { toast('至少需要 2 张图片才能合并为 PDF'); return; }
+      runBatchJob(`正在合并 ${images.length} 张图片为 PDF`, (progress) => mergeImagesToPdfJob(images, progress), `${images.length} 张图片已合并为 1 个 PDF，可在下方下载`);
+      return;
+    }
+    if (action === 'pdfs') {
+      const pdfs = state.files.filter((f) => f.kind === 'pdf');
+      if (pdfs.length < 2) { toast('至少需要 2 个 PDF 才能合并'); return; }
+      runBatchJob(`正在合并 ${pdfs.length} 个 PDF`, (progress) => mergePdfsJob(pdfs, progress), `${pdfs.length} 个 PDF 已合并为 1 个文件，可在下方下载`);
+    }
+  }
+
+  async function runDownloadAllZip() {
+    if (state.busy || !state.results.length) return;
+    const total = state.results.reduce((sum, g) => sum + g.items.length, 0);
+    state.busy = true;
+    setBusy(true);
+    showGlobalProgress('正在打包全部结果', '准备中…', 0);
+    try {
+      const blob = await buildResultsZipBlob((ratio, detail) => updateProgressDom(ratio, detail || ''));
+      updateProgressDom(1, 'ZIP 已生成');
+      hideGlobalProgress();
+      state.busy = false;
+      setBusy(false);
+      await saveBlob(blob, '格式工坊转换结果.zip');
+      toast(`已生成压缩包，共 ${total} 个文件`, 'success', 3200);
+    } catch (err) {
+      hideGlobalProgress();
+      if (state.busy) { state.busy = false; setBusy(false); }
+      toast(friendlyError(err), 'error', 4800);
+    }
+  }
+
+  /* ---------------------------------------------------------------------
+     事件绑定
+     --------------------------------------------------------------------- */
+  function hasFileDrag(e) {
+    const dt = e.dataTransfer;
+    if (!dt) return false;
+    const types = Array.from(dt.types || []);
+    return types.includes('Files');
+  }
+
+  let dragDepth = 0;
+
+  function bindEvents() {
+    els.dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (state.busy) { toast('正在处理中，请稍候'); return; }
+        els.fileInput.click();
+      }
+    });
+    els.dropzone.addEventListener('click', (e) => {
+      if (state.busy) {
+        e.preventDefault();
+        toast('正在处理中，请稍候再添加文件');
+      }
+    });
+    els.fileInput.addEventListener('change', async () => {
+      const picked = Array.from(els.fileInput.files || []);
+      els.fileInput.value = '';
+      if (picked.length) await addFiles(picked);
+    });
+
+    window.addEventListener('dragenter', (e) => {
+      if (!hasFileDrag(e)) return;
+      e.preventDefault();
+      dragDepth += 1;
+      els.dropzone.classList.add('is-dragover');
+    });
+    window.addEventListener('dragover', (e) => {
+      if (!hasFileDrag(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = state.busy ? 'none' : 'copy';
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (!hasFileDrag(e)) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) els.dropzone.classList.remove('is-dragover');
+    });
+    window.addEventListener('drop', async (e) => {
+      if (!hasFileDrag(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      els.dropzone.classList.remove('is-dragover');
+      const dropped = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+      if (!dropped.length) return;
+      if (state.busy) { toast('正在处理中，请等本轮完成后再添加文件'); return; }
+      await addFiles(dropped);
+    });
+
+    els.fileList.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn || btn.disabled) return;
+      const card = btn.closest('.file-card');
+      if (!card) return;
+      const id = card.dataset.id;
+      if (btn.dataset.action === 'remove') removeFile(id);
+      else if (btn.dataset.action === 'target') retargetFile(id, btn.dataset.target);
+    });
+
+    els.convertBtn.addEventListener('click', runConversions);
+    els.barShortcuts.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-shortcut]');
+      if (!btn || btn.disabled) return;
+      runShortcut(btn.dataset.shortcut);
+    });
+    els.clearFilesBtn.addEventListener('click', clearAllFiles);
+
+    els.resultList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-download]');
+      if (!btn || btn.disabled) return;
+      const item = findResultItem(btn.dataset.download);
+      if (!item) return;
+      try { await saveBlob(item.blob, item.name); }
+      catch (err) { toast('保存失败，请重试或换用其他浏览器', 'error', 3600); }
+    });
+    els.downloadAllBtn.addEventListener('click', runDownloadAllZip);
+    els.clearResultsBtn.addEventListener('click', clearAllResults);
+  }
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    // 豆包在线预览页只承载单文件，不提供 sw.js；GitHub Pages 等静态托管正常注册
+    if (/(^|\.)(doubao\.link|feishu\.link)$/i.test(location.hostname)) return;
+    const register = () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => { /* 本地 file:// 或不支持时静默降级 */ });
+    };
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register, { once: true });
+  }
+
+  bindEvents();
+  renderResults();
+  updateActionBar();
+  syncEmptyState();
+  registerServiceWorker();
+</script>
+</body>
+</html>
